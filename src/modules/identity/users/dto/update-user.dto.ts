@@ -7,7 +7,6 @@ import {
 } from 'class-transformer';
 
 import {
-  IsEnum,
   IsOptional,
   IsString,
   Matches,
@@ -16,8 +15,12 @@ import {
 } from 'class-validator';
 
 import {
-  PreferredLanguage,
-} from '../../../../generated/prisma/enums.js';
+  IsSupportedLocale,
+  TransformLocale,
+} from '../../../../infrastructure/i18n/is-supported-locale.decorator.js';
+import {
+  getEnabledLocaleCodes,
+} from '../../../../infrastructure/i18n/supported-locales.js';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({
@@ -139,15 +142,12 @@ export class UpdateUserDto {
   photoUrl?: string | null;
 
   @ApiPropertyOptional({
-    enum:
-      PreferredLanguage,
-    example:
-      PreferredLanguage.FR,
+    description: 'Preferred interface language code (ISO 639-1, e.g. fr, en).',
+    enum: getEnabledLocaleCodes(),
+    example: 'fr',
   })
   @IsOptional()
-  @IsEnum(
-    PreferredLanguage,
-  )
-  preferredLanguage?:
-    PreferredLanguage;
+  @TransformLocale()
+  @IsSupportedLocale()
+  preferredLanguage?: string;
 }

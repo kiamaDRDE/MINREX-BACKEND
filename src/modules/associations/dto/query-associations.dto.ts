@@ -16,21 +16,21 @@ import {
 
 export class QueryAssociationsDto {
   @ApiPropertyOptional({
-    description: 'Recherche textuelle libre (nom, acronyme, ville, description)',
+    description: 'Free-text search (name, acronym, city, description)',
   })
   @IsOptional()
   @IsString()
   q?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par pays du siège (UUID)',
+    description: 'Filter by headquarters country (UUID)',
   })
   @IsOptional()
   @IsUUID('4')
   countryId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par catégorie d’association',
+    description: 'Filter by association category',
     enum: AssociationCategory,
   })
   @IsOptional()
@@ -38,14 +38,14 @@ export class QueryAssociationsDto {
   category?: AssociationCategory;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par poste diplomatique compétent (UUID)',
+    description: 'Filter by competent diplomatic post (UUID)',
   })
   @IsOptional()
   @IsUUID('4')
   diplomaticPostId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par statut de l’association',
+    description: 'Filter by association status',
     enum: AssociationStatus,
   })
   @IsOptional()
@@ -53,7 +53,7 @@ export class QueryAssociationsDto {
   status?: AssociationStatus;
 
   @ApiPropertyOptional({
-    description: 'Page courante',
+    description: 'Current page number',
     default: 1,
     minimum: 1,
   })
@@ -64,7 +64,7 @@ export class QueryAssociationsDto {
   page: number = 1;
 
   @ApiPropertyOptional({
-    description: 'Nombre de résultats par page',
+    description: 'Number of results per page',
     default: 20,
     minimum: 1,
     maximum: 100,

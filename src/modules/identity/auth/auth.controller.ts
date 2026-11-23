@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -51,8 +52,16 @@ import {
 } from './dto/login.dto.js';
 
 import {
+  ChangeMyPasswordDto,
+} from './dto/change-my-password.dto.js';
+
+import {
   ConsularChallengeDto,
 } from './dto/consular-challenge.dto.js';
+
+import {
+  UpdateMyProfileDto,
+} from './dto/update-my-profile.dto.js';
 
 import {
   ConsularVerifyDto,
@@ -729,5 +738,65 @@ export class AuthController {
 
       authorization,
     };
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | SELF-SERVICE PROFILE & LANGUAGE PREFERENCE
+  |--------------------------------------------------------------------------
+  */
+
+  @Patch('me/profile')
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Update current user profile and language preference',
+  })
+  @ApiOkResponse({
+    description: 'User profile updated successfully.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid profile or language data.',
+  })
+  @ApiConflictResponse({
+    description: 'Phone number is already associated with another account.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Access token is missing, invalid, or expired.',
+  })
+  updateMyProfile(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateMyProfileDto,
+  ) {
+    return this.authService.updateMyProfile(request.auth.userId, dto);
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | SELF-SERVICE PASSWORD CHANGE
+  |--------------------------------------------------------------------------
+  */
+
+  @Post('me/change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Change current user account password',
+  })
+  @ApiOkResponse({
+    description: 'Account password changed successfully.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Current password is invalid or new password does not meet requirements.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Access token is missing, invalid, or expired.',
+  })
+  changeMyPassword(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: ChangeMyPasswordDto,
+  ) {
+    return this.authService.changeMyPassword(request.auth.userId, dto);
   }
 }

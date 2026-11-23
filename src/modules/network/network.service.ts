@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import {
@@ -13,6 +14,9 @@ import {
 import {
   PrismaService,
 } from '../../infrastructure/database/prisma.service.js';
+import {
+  I18nService,
+} from '../../infrastructure/i18n/i18n.service.js';
 
 import {
   CreateCountryDto,
@@ -55,6 +59,8 @@ export class NetworkService {
   constructor(
     private readonly prisma:
       PrismaService,
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
 
   /*
@@ -85,7 +91,12 @@ export class NetworkService {
       });
 
     return {
-      items,
+      items: items.map((country) => ({
+        ...country,
+        name: this.i18n
+          ? this.i18n.translateCountryName(country.iso2Code, country.name)
+          : country.name,
+      })),
     };
   }
 
@@ -169,7 +180,18 @@ export class NetworkService {
       });
 
     return {
-      items,
+      items: items.map((postType) => ({
+        ...postType,
+        name: this.i18n
+          ? this.i18n.translatePostTypeName(postType.code, postType.name)
+          : postType.name,
+        description: this.i18n
+          ? this.i18n.translatePostTypeDescription(
+              postType.code,
+              postType.description,
+            )
+          : postType.description,
+      })),
     };
   }
 
@@ -367,6 +389,28 @@ export class NetworkService {
 
         return {
           ...item,
+          type: item.type
+            ? {
+                ...item.type,
+                name: this.i18n
+                  ? this.i18n.translatePostTypeName(
+                      item.type.code,
+                      item.type.name,
+                    )
+                  : item.type.name,
+              }
+            : item.type,
+          hostCountry: item.hostCountry
+            ? {
+                ...item.hostCountry,
+                name: this.i18n
+                  ? this.i18n.translateCountryName(
+                      item.hostCountry.iso2Code,
+                      item.hostCountry.name,
+                    )
+                  : item.hostCountry.name,
+              }
+            : item.hostCountry,
           latitude: lat,
           longitude: lon,
         };
@@ -479,6 +523,28 @@ export class NetworkService {
     return {
       post: {
         ...post,
+        type: post.type
+          ? {
+              ...post.type,
+              name: this.i18n
+                ? this.i18n.translatePostTypeName(
+                    post.type.code,
+                    post.type.name,
+                  )
+                : post.type.name,
+            }
+          : post.type,
+        hostCountry: post.hostCountry
+          ? {
+              ...post.hostCountry,
+              name: this.i18n
+                ? this.i18n.translateCountryName(
+                    post.hostCountry.iso2Code,
+                    post.hostCountry.name,
+                  )
+                : post.hostCountry.name,
+            }
+          : post.hostCountry,
         latitude:
           post.latitude !== null
             ? Number(post.latitude)

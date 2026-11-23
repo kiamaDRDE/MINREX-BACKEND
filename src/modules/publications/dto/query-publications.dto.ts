@@ -18,14 +18,14 @@ import {
 
 export class QueryPublicationsDto {
   @ApiPropertyOptional({
-    description: 'Recherche textuelle libre (titre, résumé, contenu)',
+    description: 'Free-text search (title, summary, content)',
   })
   @IsOptional()
   @IsString()
   q?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par type de publication',
+    description: 'Filter by publication type',
     enum: PublicationType,
   })
   @IsOptional()
@@ -33,7 +33,7 @@ export class QueryPublicationsDto {
   type?: PublicationType;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par statut',
+    description: 'Filter by publication status',
     enum: PublicationStatus,
   })
   @IsOptional()
@@ -41,7 +41,7 @@ export class QueryPublicationsDto {
   status?: PublicationStatus;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par portée de visibilité',
+    description: 'Filter by visibility scope',
     enum: PublicationTargetScope,
   })
   @IsOptional()
@@ -49,28 +49,28 @@ export class QueryPublicationsDto {
   scope?: PublicationTargetScope;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par poste consulaire',
+    description: 'Filter by consular post (UUID)',
   })
   @IsOptional()
   @IsUUID('4')
   diplomaticPostId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par association émettrice',
+    description: 'Filter by issuing association (UUID)',
   })
   @IsOptional()
   @IsUUID('4')
   associationId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer par mot-clé (tag)',
+    description: 'Filter by keyword tag',
   })
   @IsOptional()
   @IsString()
   tag?: string;
 
   @ApiPropertyOptional({
-    description: 'Filtrer uniquement les publications mises à la une (Success Stories / alertes)',
+    description: 'Filter featured publications only (Success Stories / major alerts)',
   })
   @IsOptional()
   @Type(() => Boolean)
@@ -78,7 +78,7 @@ export class QueryPublicationsDto {
   isFeatured?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Numéro de page',
+    description: 'Page number',
     default: 1,
     minimum: 1,
   })
@@ -89,7 +89,7 @@ export class QueryPublicationsDto {
   page: number = 1;
 
   @ApiPropertyOptional({
-    description: 'Nombre d’éléments par page',
+    description: 'Number of items per page',
     default: 20,
     minimum: 1,
     maximum: 100,

@@ -17,8 +17,8 @@ import {
 
 export class CreateAssociationDto {
   @ApiProperty({
-    description: "Nom officiel de l'association",
-    example: 'Association des Camerounais d’Île-de-France (ACIF)',
+    description: 'Official name of the association',
+    example: 'Cameroonian Diaspora Association of Ile-de-France (ACIF)',
   })
   @IsString()
   @IsNotEmpty()
@@ -26,7 +26,7 @@ export class CreateAssociationDto {
   name!: string;
 
   @ApiPropertyOptional({
-    description: "Sigle ou acronyme de l'association",
+    description: 'Association acronym or short name',
     example: 'ACIF',
   })
   @IsOptional()
@@ -35,7 +35,7 @@ export class CreateAssociationDto {
   acronym?: string;
 
   @ApiProperty({
-    description: 'Catégorie thématique de l’association',
+    description: 'Thematic category of the association',
     enum: AssociationCategory,
     default: AssociationCategory.COMMUNITY,
   })
@@ -43,23 +43,23 @@ export class CreateAssociationDto {
   category: AssociationCategory = AssociationCategory.COMMUNITY;
 
   @ApiProperty({
-    description: 'Description détaillée et historique de l’association',
+    description: 'Detailed description and background of the association',
     example:
-      'Regroupement communautaire et d’entraide mutuelle des Camerounais résidant en Île-de-France.',
+      'Community and mutual aid organization for Cameroonian nationals residing in Ile-de-France.',
   })
   @IsString()
   @IsNotEmpty()
   description!: string;
 
   @ApiPropertyOptional({
-    description: 'Missions, buts et objectifs statutaires',
+    description: 'Statutory missions, goals, and objectives',
   })
   @IsOptional()
   @IsString()
   objectives?: string;
 
   @ApiPropertyOptional({
-    description: 'Date de création officielle ou déclaration préfectorale',
+    description: 'Official incorporation or local registration date',
     example: '2018-05-12',
   })
   @IsOptional()
@@ -67,13 +67,13 @@ export class CreateAssociationDto {
   creationDate?: string;
 
   @ApiProperty({
-    description: 'ID du pays du siège de l’association (UUID)',
+    description: 'Headquarters country ID (UUID)',
   })
   @IsUUID('4')
   countryId!: string;
 
   @ApiProperty({
-    description: 'Ville d’établissement du siège',
+    description: 'Headquarters city',
     example: 'Paris',
   })
   @IsString()
@@ -82,8 +82,8 @@ export class CreateAssociationDto {
   city!: string;
 
   @ApiPropertyOptional({
-    description: 'Adresse physique ou postale complète du siège',
-    example: '15 Rue de la Solidarité, 75019 Paris',
+    description: 'Full physical or postal address of the headquarters',
+    example: '15 Rue de la Solidarite, 75019 Paris',
   })
   @IsOptional()
   @IsString()
@@ -91,7 +91,7 @@ export class CreateAssociationDto {
   address?: string;
 
   @ApiPropertyOptional({
-    description: 'Code postal',
+    description: 'Postal code',
     example: '75019',
   })
   @IsOptional()
@@ -100,14 +100,14 @@ export class CreateAssociationDto {
   postalCode?: string;
 
   @ApiProperty({
-    description: 'Adresse courriel officielle de contact',
+    description: 'Official contact email address',
     example: 'contact@acif-france.org',
   })
   @IsEmail()
   email!: string;
 
   @ApiProperty({
-    description: 'Numéro de téléphone officiel',
+    description: 'Official phone number',
     example: '+33 1 42 00 12 34',
   })
   @IsString()
@@ -116,7 +116,7 @@ export class CreateAssociationDto {
   phone!: string;
 
   @ApiPropertyOptional({
-    description: 'Site web officiel ou page publique',
+    description: 'Official website or public page URL',
     example: 'https://acif-france.org',
   })
   @IsOptional()
@@ -124,7 +124,7 @@ export class CreateAssociationDto {
   websiteUrl?: string;
 
   @ApiPropertyOptional({
-    description: 'URL du logo de l’association',
+    description: 'Association logo URL',
   })
   @IsOptional()
   @IsString()
@@ -132,7 +132,7 @@ export class CreateAssociationDto {
   logoUrl?: string;
 
   @ApiPropertyOptional({
-    description: 'Fonction du déclarant au sein de l’association',
+    description: 'Role of the declarant within the association',
     enum: AssociationMemberRole,
     default: AssociationMemberRole.PRESIDENT,
   })
@@ -141,8 +141,8 @@ export class CreateAssociationDto {
   myRoleInAssociation?: AssociationMemberRole = AssociationMemberRole.PRESIDENT;
 
   @ApiPropertyOptional({
-    description: 'Titre honorifique ou fonction exacte',
-    example: 'Président Fondateur',
+    description: 'Honorific title or exact board role',
+    example: 'Founding President',
   })
   @IsOptional()
   @IsString()

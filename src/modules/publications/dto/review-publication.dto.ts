@@ -4,7 +4,7 @@ import { PublicationReviewDecision } from '../../../generated/prisma/enums.js';
 
 export class ReviewPublicationDto {
   @ApiProperty({
-    description: 'Décision de modération ou de validation',
+    description: 'Moderation or approval decision',
     enum: PublicationReviewDecision,
     example: PublicationReviewDecision.VALIDATED_TO_LEVEL2,
   })
@@ -13,8 +13,8 @@ export class ReviewPublicationDto {
   decision!: PublicationReviewDecision;
 
   @ApiPropertyOptional({
-    description: 'Commentaire ou motif obligatoire en cas de demande de correction ou rejet',
-    example: 'Veuillez préciser la liste des pièces requises pour les usagers dans le paragraphe 2.',
+    description: 'Mandatory comment or motive when requesting correction or rejecting',
+    example: 'Please clarify the list of required supporting documents in paragraph 2.',
   })
   @IsOptional()
   @IsString()

@@ -9,8 +9,8 @@ import {
 
 export class ChatMessageDto {
   @ApiProperty({
-    description: 'Message saisi par le membre de la diaspora en langage naturel',
-    example: 'Comment faire pour renouveler ma carte consulaire à Paris ?',
+    description: 'Natural-language message submitted by the diaspora member',
+    example: 'How do I renew my consular card in Paris?',
     maxLength: 1000,
   })
   @IsString()
@@ -19,7 +19,7 @@ export class ChatMessageDto {
   message!: string;
 
   @ApiPropertyOptional({
-    description: 'Identifiant UUID de session conversationnelle pour le suivi du fil de discussion',
+    description: 'Conversation session UUID for thread continuity',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @IsOptional()
@@ -27,7 +27,7 @@ export class ChatMessageDto {
   conversationId?: string;
 
   @ApiPropertyOptional({
-    description: 'Indication optionnelle de la route courante du frontend (ne confère aucun droit)',
+    description: 'Optional hint of the current frontend route (grants no additional privileges)',
     example: '/espace/recensement',
     maxLength: 100,
   })

@@ -17,8 +17,8 @@ import {
 
 export class CreatePublicationDto {
   @ApiProperty({
-    description: 'Titre principal de l’article, annonce ou communiqué',
-    example: 'Tournée Consulaire d’enrôlement biométrique à Hambourg',
+    description: 'Main title of the article, announcement, or press release',
+    example: 'Biometric Consular Enrollment Mission in Hamburg',
     maxLength: 250,
   })
   @IsString()
@@ -28,8 +28,8 @@ export class CreatePublicationDto {
   title!: string;
 
   @ApiProperty({
-    description: 'Bref résumé d’accroche / chapô',
-    example: 'Le consulat général effectuera une mission consulaire de proximité les 15 et 16 avril 2026.',
+    description: 'Short teaser or summary',
+    example: 'The Consulate General will conduct an outreach consular mission on April 15-16, 2026.',
   })
   @IsString()
   @IsNotEmpty()
@@ -37,8 +37,8 @@ export class CreatePublicationDto {
   summary!: string;
 
   @ApiProperty({
-    description: 'Corps complet de l’article ou de la publication (Markdown ou texte formaté)',
-    example: '### Modalités d’inscription\nLes ressortissants camerounais sont invités à...',
+    description: 'Full body of the article or publication (Markdown or formatted text)',
+    example: '### Registration details\nCameroonian nationals are invited to...',
   })
   @IsString()
   @IsNotEmpty()
@@ -46,7 +46,7 @@ export class CreatePublicationDto {
   content!: string;
 
   @ApiProperty({
-    description: 'Type de publication',
+    description: 'Publication type',
     enum: PublicationType,
     example: PublicationType.CONSULAR_NOTICE,
   })
@@ -54,7 +54,7 @@ export class CreatePublicationDto {
   type!: PublicationType;
 
   @ApiPropertyOptional({
-    description: 'Portée de diffusion cible',
+    description: 'Target dissemination scope',
     enum: PublicationTargetScope,
     default: PublicationTargetScope.GLOBAL_PUBLIC,
   })
@@ -63,7 +63,7 @@ export class CreatePublicationDto {
   scope?: PublicationTargetScope;
 
   @ApiPropertyOptional({
-    description: 'ID du poste consulaire émetteur ou concerné',
+    description: 'Issuing or targeted consular post ID (UUID)',
     example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
   })
   @IsOptional()
@@ -71,7 +71,7 @@ export class CreatePublicationDto {
   diplomaticPostId?: string;
 
   @ApiPropertyOptional({
-    description: 'ID de l’association partenaire émettrice',
+    description: 'Issuing partner association ID (UUID)',
     example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
   })
   @IsOptional()
@@ -79,8 +79,8 @@ export class CreatePublicationDto {
   associationId?: string;
 
   @ApiPropertyOptional({
-    description: 'URL de l’image de couverture',
-    example: 'https://cdn.minrex.cm/images/articles/tournee-hambourg.jpg',
+    description: 'Cover image URL',
+    example: 'https://cdn.minrex.cm/images/articles/hamburg-mission.jpg',
   })
   @IsOptional()
   @IsString()
@@ -88,16 +88,16 @@ export class CreatePublicationDto {
   coverImageUrl?: string;
 
   @ApiPropertyOptional({
-    description: 'Pièces jointes ou métadonnées de documents attachés',
-    example: [{ name: 'communique_officiel.pdf', url: 'https://cdn.minrex.cm/docs/communique.pdf' }],
+    description: 'Attachments or attached document metadata',
+    example: [{ name: 'official_notice.pdf', url: 'https://cdn.minrex.cm/docs/notice.pdf' }],
   })
   @IsOptional()
   @IsArray()
   attachments?: any[];
 
   @ApiPropertyOptional({
-    description: 'Tags thématiques',
-    example: ['Consulat', 'Passeports', 'Allemagne', 'Diaspora'],
+    description: 'Thematic tags',
+    example: ['Consulate', 'Passports', 'Germany', 'Diaspora'],
   })
   @IsOptional()
   @IsArray()
@@ -105,7 +105,7 @@ export class CreatePublicationDto {
   tags?: string[];
 
   @ApiPropertyOptional({
-    description: 'Date d’expiration ou d’archivage automatique (ISO 8601)',
+    description: 'Expiration or automatic archival date (ISO 8601)',
     example: '2026-12-31T23:59:59.000Z',
   })
   @IsOptional()

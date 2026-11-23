@@ -334,23 +334,6 @@ export type EnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
 }
 
-export type EnumPreferredLanguageFilter<$PrismaModel = never> = {
-  equals?: $Enums.PreferredLanguage | Prisma.EnumPreferredLanguageFieldRefInput<$PrismaModel>
-  in?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  notIn?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel> | $Enums.PreferredLanguage
-}
-
-export type EnumPreferredLanguageWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.PreferredLanguage | Prisma.EnumPreferredLanguageFieldRefInput<$PrismaModel>
-  in?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  notIn?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumPreferredLanguageWithAggregatesFilter<$PrismaModel> | $Enums.PreferredLanguage
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel>
-}
-
 export type EnumRoleScopeFilter<$PrismaModel = never> = {
   equals?: $Enums.RoleScope | Prisma.EnumRoleScopeFieldRefInput<$PrismaModel>
   in?: $Enums.RoleScope[] | Prisma.ListEnumRoleScopeFieldRefInput<$PrismaModel>
@@ -1324,23 +1307,6 @@ export type NestedEnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
-}
-
-export type NestedEnumPreferredLanguageFilter<$PrismaModel = never> = {
-  equals?: $Enums.PreferredLanguage | Prisma.EnumPreferredLanguageFieldRefInput<$PrismaModel>
-  in?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  notIn?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel> | $Enums.PreferredLanguage
-}
-
-export type NestedEnumPreferredLanguageWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.PreferredLanguage | Prisma.EnumPreferredLanguageFieldRefInput<$PrismaModel>
-  in?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  notIn?: $Enums.PreferredLanguage[] | Prisma.ListEnumPreferredLanguageFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumPreferredLanguageWithAggregatesFilter<$PrismaModel> | $Enums.PreferredLanguage
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumPreferredLanguageFilter<$PrismaModel>
 }
 
 export type NestedEnumRoleScopeFilter<$PrismaModel = never> = {

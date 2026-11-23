@@ -10,7 +10,7 @@ export enum AssociationReviewAction {
 
 export class ReviewAssociationDto {
   @ApiProperty({
-    description: 'Action administrative à exécuter',
+    description: 'Administrative review action to execute',
     enum: AssociationReviewAction,
   })
   @IsEnum(AssociationReviewAction)
@@ -18,9 +18,9 @@ export class ReviewAssociationDto {
 
   @ApiPropertyOptional({
     description:
-      'Motif administratif obligatoire en cas de demande de correction, rejet ou suspension',
+      'Mandatory administrative motive when requesting correction, rejecting, or suspending',
     example:
-      'Veuillez joindre le récépissé officiel délivré par la Préfecture (ou autorité locale compétente).',
+      'Please attach the official registration receipt issued by the competent local authority.',
   })
   @IsOptional()
   @IsString()
@@ -30,9 +30,9 @@ export class ReviewAssociationDto {
 
 export class RequestCorrectionDto {
   @ApiProperty({
-    description: 'Observations et liste des éléments à corriger par l’association',
+    description: 'Observations and list of items to be corrected by the association',
     example:
-      'Les statuts téléversés ne sont pas signés. Veuillez déposer la version définitive signée du bureau.',
+      'The uploaded bylaws are unsigned. Please upload the final version signed by the board.',
   })
   @IsString()
   @IsNotEmpty()
@@ -42,9 +42,9 @@ export class RequestCorrectionDto {
 
 export class RejectAssociationDto {
   @ApiProperty({
-    description: 'Motif juridique ou administratif du rejet',
+    description: 'Legal or administrative reason for rejection',
     example:
-      'Objet social non conforme aux critères d’éligibilité des associations de la diaspora.',
+      'Statutory purpose does not meet diaspora association eligibility criteria.',
   })
   @IsString()
   @IsNotEmpty()
@@ -54,9 +54,9 @@ export class RejectAssociationDto {
 
 export class SuspendAssociationDto {
   @ApiProperty({
-    description: 'Motif de suspension administrative',
+    description: 'Reason for administrative suspension',
     example:
-      'Cessation d’activité constatée ou signalement administratif en cours d’examen.',
+      'Reported cessation of activities or administrative notice currently under review.',
   })
   @IsString()
   @IsNotEmpty()

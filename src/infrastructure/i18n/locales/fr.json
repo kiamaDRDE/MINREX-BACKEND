@@ -1,0 +1,278 @@
+{
+  "roles": {
+    "PLATFORM_ADMIN": {
+      "name": "Administrateur Plateforme",
+      "description": "Administrateur technique et fonctionnel de la plateforme MINREX disposant d'un accès global aux fonctions d'administration."
+    },
+    "MINREX_CENTRAL_AGENT": {
+      "name": "Agent Central MINREX",
+      "description": "Agent de la Direction Centrale du MINREX chargé de la supervision transversale et de la gestion des procédures autorisées."
+    },
+    "POST_MANAGER": {
+      "name": "Chef de Poste Diplomatique",
+      "description": "Responsable chargé de la supervision et de la validation des procédures au sein d'un poste diplomatique ou consulaire."
+    },
+    "CONSULAR_AGENT": {
+      "name": "Agent Consulaire",
+      "description": "Agent consulaire habilité à instruire les dossiers de recensement et d'assistance au sein de son poste d'affectation."
+    },
+    "DIASPORA_MEMBER": {
+      "name": "Membre de la Diaspora",
+      "description": "Ressortissant camerounais disposant d'accès pour ses démarches personnelles de recensement, d'assistance et de talents."
+    },
+    "MENTOR_EXPERT": {
+      "name": "Mentor / Expert MTC",
+      "description": "Mentor ou expert de la diaspora participant aux activités de transfert de compétences et de mentorat."
+    }
+  },
+  "permissions": {
+    "identity_users_read": {
+      "name": "Consulter les utilisateurs",
+      "description": "Permet de consulter les comptes et profils utilisateurs."
+    },
+    "identity_users_manage": {
+      "name": "Gérer les utilisateurs",
+      "description": "Permet l'administration des comptes utilisateurs et de leur statut."
+    },
+    "access_roles_read": {
+      "name": "Consulter les rôles",
+      "description": "Permet de consulter les rôles disponibles et leur configuration."
+    },
+    "access_roles_manage": {
+      "name": "Gérer les rôles",
+      "description": "Permet l'administration des rôles."
+    },
+    "access_roles_assign": {
+      "name": "Attribuer les rôles",
+      "description": "Permet d'attribuer et de révoquer les habilitations des utilisateurs."
+    },
+    "access_permissions_read": {
+      "name": "Consulter les permissions",
+      "description": "Permet de consulter le catalogue des permissions MINREX."
+    },
+    "network_manage": {
+      "name": "Gérer le réseau diplomatique",
+      "description": "Permet la gestion des pays, types de postes, postes diplomatiques, services et couvertures géographiques."
+    },
+    "network_posts_read": {
+      "name": "Consulter les postes diplomatiques",
+      "description": "Permet de consulter les postes diplomatiques et leurs informations organisationnelles."
+    },
+    "census_records_create": {
+      "name": "Créer un dossier de recensement",
+      "description": "Permet à un membre de la diaspora de créer son dossier de recensement."
+    },
+    "census_records_read_self": {
+      "name": "Consulter son dossier de recensement",
+      "description": "Permet à un membre de la diaspora de consulter son propre dossier de recensement."
+    },
+    "census_records_read": {
+      "name": "Consulter les dossiers de recensement",
+      "description": "Permet au personnel MINREX habilité de consulter les dossiers de recensement de son périmètre."
+    },
+    "census_records_review": {
+      "name": "Instruire les dossiers de recensement",
+      "description": "Permet au personnel habilité d'instruire les dossiers de recensement soumis."
+    },
+    "census_records_request_correction": {
+      "name": "Demander une correction de recensement",
+      "description": "Permet au personnel habilité de demander des compléments ou corrections sur un dossier."
+    },
+    "census_records_verify": {
+      "name": "Valider les dossiers de recensement",
+      "description": "Permet au personnel habilité de certifier un dossier de recensement après instruction."
+    },
+    "assistance_cases_create": {
+      "name": "Créer une demande d'assistance",
+      "description": "Permet à un membre de la diaspora de soumettre une demande d'assistance consulaire."
+    },
+    "assistance_cases_read_self": {
+      "name": "Consulter ses demandes d'assistance",
+      "description": "Permet à un membre de la diaspora de suivre ses propres demandes d'assistance."
+    },
+    "assistance_cases_read": {
+      "name": "Consulter les dossiers d'assistance",
+      "description": "Permet au personnel habilité de consulter les dossiers d'assistance dans son périmètre."
+    },
+    "assistance_cases_assign": {
+      "name": "Assigner les dossiers d'assistance",
+      "description": "Permet au personnel habilité d'affecter les dossiers d'assistance pour traitement."
+    },
+    "assistance_cases_update": {
+      "name": "Mettre à jour les dossiers d'assistance",
+      "description": "Permet au personnel habilité de mettre à jour le suivi et le statut des dossiers d'assistance."
+    },
+    "assistance_cases_close": {
+      "name": "Clôturer les dossiers d'assistance",
+      "description": "Permet au personnel habilité de résoudre et clôturer les dossiers d'assistance."
+    },
+    "assistance_protocols_manage": {
+      "name": "Gérer les protocoles d'assistance",
+      "description": "Permet aux administrateurs de créer, modifier et gérer les protocoles d'assistance consulaire."
+    },
+    "talent_profiles_manage_self": {
+      "name": "Gérer son profil talent",
+      "description": "Permet à un utilisateur de créer et mettre à jour son propre profil talent."
+    },
+    "talent_profiles_read": {
+      "name": "Consulter les profils talents",
+      "description": "Permet aux utilisateurs habilités de consulter les profils talents."
+    },
+    "talent_mentorship_request": {
+      "name": "Demander un mentorat",
+      "description": "Permet à un utilisateur éligible de soumettre une demande de mentorat."
+    },
+    "talent_mentorship_manage": {
+      "name": "Gérer le mentorat",
+      "description": "Permet aux mentors ou au personnel MINREX habilité de gérer les activités de mentorat."
+    },
+    "talent_mentorship_handle": {
+      "name": "Traiter les mentorats assignés",
+      "description": "Permet à un mentor habilité de traiter les demandes de mentorat qui lui sont confiées."
+    },
+    "associations_create": {
+      "name": "Créer un brouillon d'association",
+      "description": "Permet à un utilisateur d'initier un dossier d'association."
+    },
+    "associations_read_self": {
+      "name": "Consulter ses associations",
+      "description": "Permet à un utilisateur de consulter les associations qu'il a créées ou dont il est membre."
+    },
+    "associations_update_self": {
+      "name": "Modifier son association",
+      "description": "Permet à un représentant de modifier son brouillon ou sa correction d'association."
+    },
+    "associations_submit": {
+      "name": "Soumettre une association",
+      "description": "Permet à un représentant de soumettre une association pour instruction consulaire."
+    },
+    "associations_read": {
+      "name": "Consulter toutes les associations",
+      "description": "Permet au personnel consulaire ou central habilité de consulter les associations de son périmètre."
+    },
+    "associations_review": {
+      "name": "Instruire une association",
+      "description": "Permet à un agent consulaire de prendre en charge l'instruction d'un dossier d'association."
+    },
+    "associations_request_correction": {
+      "name": "Demander une correction d'association",
+      "description": "Permet à un agent de renvoyer un dossier d'association pour correction motivée."
+    },
+    "associations_approve": {
+      "name": "Approuver une association",
+      "description": "Permet à un chef de poste ou agent central de certifier une association."
+    },
+    "associations_reject": {
+      "name": "Rejeter une association",
+      "description": "Permet à un chef de poste ou agent central de rejeter une association avec motif."
+    },
+    "associations_suspend": {
+      "name": "Suspendre une association",
+      "description": "Permet à un responsable habilité de suspendre une association certifiée."
+    },
+    "associations_manage": {
+      "name": "Administrer toutes les associations",
+      "description": "Permet la supervision administrative du répertoire national des associations."
+    },
+    "notifications_read_self": {
+      "name": "Consulter ses notifications",
+      "description": "Permet à un utilisateur authentifié de consulter ses notifications."
+    },
+    "notifications_manage_self": {
+      "name": "Gérer ses notifications",
+      "description": "Permet à un utilisateur authentifié de marquer ses notifications comme lues et de gérer ses préférences."
+    },
+    "notifications_broadcast": {
+      "name": "Diffuser des notifications",
+      "description": "Permet au personnel habilité de diffuser des alertes aux membres de la diaspora."
+    },
+    "publications_create": {
+      "name": "Créer un brouillon de publication",
+      "description": "Permet de rédiger un brouillon de publication, d'article ou de communiqué."
+    },
+    "publications_read_self": {
+      "name": "Consulter ses publications",
+      "description": "Permet à un auteur de consulter ses publications et leur état de modération."
+    },
+    "publications_update_self": {
+      "name": "Modifier sa publication",
+      "description": "Permet à un auteur de modifier son brouillon ou d'apporter des corrections."
+    },
+    "publications_submit": {
+      "name": "Soumettre une publication",
+      "description": "Permet à un auteur de soumettre son brouillon à la modération consulaire."
+    },
+    "publications_read": {
+      "name": "Consulter les files de modération",
+      "description": "Permet au personnel consulaire ou central de consulter les files de publications."
+    },
+    "publications_review_level1": {
+      "name": "Modérer une publication (Niveau 1)",
+      "description": "Permet aux agents territoriaux d'examiner, demander des corrections ou transmettre au Niveau 2."
+    },
+    "publications_approve_level2": {
+      "name": "Approuver et publier (Niveau 2)",
+      "description": "Permet aux chefs de poste ou agents centraux d'approuver et de publier officiellement."
+    },
+    "publications_feature": {
+      "name": "Mettre une publication à la une",
+      "description": "Permet aux chefs de poste ou agents centraux d'activer la mise en avant."
+    },
+    "publications_archive": {
+      "name": "Archiver une publication",
+      "description": "Permet d'archiver une publication active ou expirée."
+    },
+    "publications_delete": {
+      "name": "Supprimer une publication",
+      "description": "Permet à l'auteur ou à un administrateur de supprimer un brouillon non approuvé."
+    }
+  },
+  "postTypes": {
+    "AMBASSADE": {
+      "name": "Ambassade",
+      "description": "Mission diplomatique bilatérale de rang supérieur auprès d'un État étranger."
+    },
+    "HAUT_COMMISSARIAT": {
+      "name": "Haut-Commissariat",
+      "description": "Représentation diplomatique de plein exercice au sein des pays membres du Commonwealth."
+    },
+    "MISSION_PERMANENTE": {
+      "name": "Mission Permanente",
+      "description": "Représentation multilatérale auprès des Nations Unies, de l'Union Africaine ou d'organisations internationales."
+    },
+    "CONSULAT_GENERAL": {
+      "name": "Consulat Général",
+      "description": "Circonscription consulaire majeure dotée de pleines attributions consulaires et visas."
+    },
+    "CONSULAT": {
+      "name": "Consulat",
+      "description": "Poste consulaire chargé de la protection administrative et de l'assistance aux ressortissants."
+    },
+    "CONSULAT_HONORAIRE": {
+      "name": "Consulat Honoraire",
+      "description": "Représentation consulaire honoraire assurant un appui de proximité aux citoyens."
+    },
+    "DELEGATION_PERMANENTE": {
+      "name": "Délégation Permanente",
+      "description": "Délégation diplomatique permanente auprès d'institutions internationales spécialisées."
+    },
+    "BUREAU_CONSULAIRE": {
+      "name": "Bureau Consulaire",
+      "description": "Bureau consulaire de proximité rattaché à une mission diplomatique."
+    }
+  },
+  "security": {
+    "passwordChangedTitle": "Mot de passe modifié",
+    "passwordChangedMessage": "Le mot de passe de votre compte MINREX a été modifié avec succès. Si vous n'êtes pas à l'origine de cette opération, contactez immédiatement le support.",
+    "accessUpdatedTitle": "Modification de vos accès",
+    "accessUpdatedMessage": "Vos autorisations sur la plateforme MINREX ont été modifiées."
+  },
+  "errors": {
+    "invalidCurrentPassword": "Le mot de passe actuel est incorrect.",
+    "samePasswordNotAllowed": "Le nouveau mot de passe doit être différent de l'ancien.",
+    "passwordNotConfigured": "Aucun mot de passe n'est configuré sur ce compte.",
+    "invalidPhone": "Le numéro de téléphone fourni est invalide.",
+    "phoneAlreadyInUse": "Un compte existe déjà avec ce numéro de téléphone.",
+    "unsupportedLocale": "La langue demandée n'est pas prise en charge."
+  }
+}

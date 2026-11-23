@@ -2,13 +2,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module.js';
+import { setupBilingualSwagger } from './infrastructure/swagger/swagger-i18n.js';
 
 async function bootstrap() {
   /*
@@ -143,6 +143,7 @@ async function bootstrap() {
     allowedHeaders: [
       'Content-Type',
       'Authorization',
+      'Accept-Language',
       'x-request-id',
       'x-minrex-client',
     ],
@@ -206,47 +207,13 @@ async function bootstrap() {
   );
 
   if (swaggerEnabled) {
-    const swaggerConfig =
-      new DocumentBuilder()
-        .setTitle('MINREX API')
-        .setDescription(
-          'API documentation for the MINREX platform',
-        )
-        .setVersion('1.0')
-
-        /*
-         * This will become useful once we protect
-         * endpoints using Bearer JWT authentication.
-         */
-        .addBearerAuth(
-          {
-            type: 'http',
-            scheme: 'bearer',
-            bearerFormat: 'JWT',
-          },
-          'access-token',
-        )
-
-        .build();
-
-    const swaggerDocument =
-      SwaggerModule.createDocument(
-        app,
-        swaggerConfig,
-      );
-
     /*
-     * Swagger remains:
-     *
-     * http://localhost:3000/api/docs
-     *
-     * It is intentionally outside /api/v1.
+     * Bilingual Swagger UI (strictly EN & FR):
+     *   - http://localhost:3000/api/docs
+     *   - http://localhost:3000/api/docs-json/en
+     *   - http://localhost:3000/api/docs-json/fr
      */
-    SwaggerModule.setup(
-      `${apiPrefix}/docs`,
-      app,
-      swaggerDocument,
-    );
+    setupBilingualSwagger(app, apiPrefix);
   }
 
   /*

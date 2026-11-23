@@ -90,14 +90,6 @@ export const UserStatus = {
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus]
 
 
-export const PreferredLanguage = {
-  FR: 'FR',
-  EN: 'EN'
-} as const
-
-export type PreferredLanguage = (typeof PreferredLanguage)[keyof typeof PreferredLanguage]
-
-
 export const RoleScope = {
   GLOBAL: 'GLOBAL',
   POST: 'POST',

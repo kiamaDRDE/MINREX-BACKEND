@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import {
@@ -26,6 +27,9 @@ import {
 import {
   PrismaService,
 } from '../../../infrastructure/database/prisma.service.js';
+import {
+  I18nService,
+} from '../../../infrastructure/i18n/i18n.service.js';
 
 import {
   ListUsersQueryDto,
@@ -44,6 +48,8 @@ export class UsersService {
   constructor(
     private readonly prisma:
       PrismaService,
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
 
   /*
@@ -411,6 +417,12 @@ export class UsersService {
         ...u,
         roleAssignments: u.roleAssignments.map((ra) => ({
           ...ra,
+          role: {
+            ...ra.role,
+            name: this.i18n
+              ? this.i18n.translateRoleName(ra.role.code, ra.role.name)
+              : ra.role.name,
+          },
           post: ra.post
             ? {
                 id: ra.post.id,
@@ -557,7 +569,20 @@ export class UsersService {
       },
     });
 
-    return { items };
+    return {
+      items: items.map((item) => ({
+        ...item,
+        roleAssignments: item.roleAssignments.map((ra) => ({
+          ...ra,
+          role: {
+            ...ra.role,
+            name: this.i18n
+              ? this.i18n.translateRoleName(ra.role.code, ra.role.name)
+              : ra.role.name,
+          },
+        })),
+      })),
+    };
   }
 
   /*
@@ -741,7 +766,24 @@ export class UsersService {
     }
 
     return {
-      user,
+      user: {
+        ...user,
+        roleAssignments: user.roleAssignments.map((ra) => ({
+          ...ra,
+          role: {
+            ...ra.role,
+            name: this.i18n
+              ? this.i18n.translateRoleName(ra.role.code, ra.role.name)
+              : ra.role.name,
+            description: this.i18n
+              ? this.i18n.translateRoleDescription(
+                  ra.role.code,
+                  ra.role.description,
+                )
+              : ra.role.description,
+          },
+        })),
+      },
     };
   }
 

@@ -44,7 +44,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-@ApiTags('Associations & Communautés (MCA) - Espace Citoyen & Annuaire')
+@ApiTags('Associations')
 @ApiBearerAuth('access-token')
 @Controller('associations')
 @UseGuards(AccessTokenGuard, PermissionsGuard)
@@ -53,18 +53,18 @@ export class AssociationsController {
 
   /*
   |--------------------------------------------------------------------------
-  | 1. Déclaration & Consultation citoyenne (Espace Diaspora)
+  | 1. Citizen Declaration & Directory (Diaspora Space)
   |--------------------------------------------------------------------------
   */
 
   @Post()
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.CREATE)
   @ApiOperation({
-    summary: 'Créer un nouveau brouillon d’association de la diaspora',
+    summary: 'Create a new diaspora association draft',
     description:
-      'Initialise le dossier, assigne le créateur comme Président/Représentant légal et le rattache au poste consulaire compétent.',
+      'Initializes the association file, assigns the creator as President/Legal Representative, and links it to the competent consular post.',
   })
-  @ApiCreatedResponse({ description: 'Brouillon d’association créé.' })
+  @ApiCreatedResponse({ description: 'Association draft created.' })
   createAssociation(
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreateAssociationDto,
@@ -75,9 +75,9 @@ export class AssociationsController {
   @Get('me')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.READ_SELF)
   @ApiOperation({
-    summary: 'Lister les associations créées ou dont l’utilisateur est membre',
+    summary: 'List associations created by or including the current user',
   })
-  @ApiOkResponse({ description: 'Liste des associations de l’utilisateur.' })
+  @ApiOkResponse({ description: 'List of user associations.' })
   getMyAssociations(@Req() request: AuthenticatedRequest) {
     return this.associationsService.getMyAssociations(request.auth!.userId!);
   }
@@ -88,17 +88,17 @@ export class AssociationsController {
     PERMISSIONS.ASSOCIATIONS.READ,
   )
   @ApiOperation({
-    summary: 'Annuaire officiel des associations camerounaises reconnues (APPROVED)',
-    description: 'Recherche paginée avec filtres par pays, ville, catégorie et poste.',
+    summary: 'Official directory of recognized Cameroonian associations (APPROVED)',
+    description: 'Paginated search with filters by country, city, category, and diplomatic post.',
   })
-  @ApiOkResponse({ description: 'Résultats paginés de l’annuaire officiel.' })
+  @ApiOkResponse({ description: 'Paginated official directory results.' })
   getDirectory(@Query() query: QueryAssociationsDto) {
     return this.associationsService.getDirectory(query);
   }
 
   /*
   |--------------------------------------------------------------------------
-  | 2. Consultation détaillée & Modification du dossier
+  | 2. Detailed Consultation & File Updates
   |--------------------------------------------------------------------------
   */
 
@@ -112,11 +112,11 @@ export class AssociationsController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Obtenir le détail exhaustif d’une association',
+    summary: 'Get comprehensive details of an association',
     description:
-      'Renvoie les informations générales, le bureau, et pour les membres/agents : les pièces jointes et l’historique d’instruction.',
+      'Returns general information, board members, and for members/agents: attached documents and review history.',
   })
-  @ApiOkResponse({ description: 'Détail de l’association.' })
+  @ApiOkResponse({ description: 'Association details.' })
   getAssociationById(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -127,9 +127,9 @@ export class AssociationsController {
   @Patch(':id')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Mettre à jour les informations du dossier (Brouillon ou Correction demandée)',
+    summary: 'Update association details (Draft or Correction required)',
   })
-  @ApiOkResponse({ description: 'Dossier d’association mis à jour.' })
+  @ApiOkResponse({ description: 'Association record updated.' })
   updateAssociation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -142,11 +142,11 @@ export class AssociationsController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.SUBMIT)
   @ApiOperation({
-    summary: 'Soumettre officiellement le dossier d’association pour instruction consulaire',
+    summary: 'Officially submit the association dossier for consular review',
     description:
-      'Vérifie la présence des pièces obligatoires, passe le statut en SUBMITTED et notifie le poste compétent.',
+      'Verifies mandatory documents, transitions status to SUBMITTED, and notifies the competent diplomatic post.',
   })
-  @ApiOkResponse({ description: 'Dossier soumis pour instruction.' })
+  @ApiOkResponse({ description: 'Association submitted for review.' })
   submitAssociation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -157,9 +157,9 @@ export class AssociationsController {
   @Post(':id/documents')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Téléverser une pièce justificative pour l’association (statuts, récépissé, etc.)',
+    summary: 'Upload a supporting document for the association (bylaws, receipt, etc.)',
   })
-  @ApiCreatedResponse({ description: 'Document enregistré.' })
+  @ApiCreatedResponse({ description: 'Document recorded.' })
   uploadDocument(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -170,7 +170,7 @@ export class AssociationsController {
 
   /*
   |--------------------------------------------------------------------------
-  | 3. Membres & Gouvernance du bureau
+  | 3. Members & Board Governance
   |--------------------------------------------------------------------------
   */
 
@@ -184,11 +184,11 @@ export class AssociationsController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Consulter tous les membres et membres du bureau de l’association',
+    summary: 'List all association members and board officers',
     description:
-      'Permet au Président, aux membres ou aux agents consulaires de consulter la liste intégrale des adhérents et dirigeants.',
+      'Allows the President, members, or consular agents to view the complete roster of members and officers.',
   })
-  @ApiOkResponse({ description: 'Liste des membres de l’association.' })
+  @ApiOkResponse({ description: 'List of association members.' })
   getMembers(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -202,11 +202,11 @@ export class AssociationsController {
   @Post(':id/members')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Ajouter un nouveau membre ou responsable au bureau',
+    summary: 'Add a new member or board officer',
     description:
-      'Réservé au représentant légal / président. L’utilisateur doit être inscrit sur la plateforme.',
+      'Restricted to the legal representative / president. The target user must be registered on the platform.',
   })
-  @ApiCreatedResponse({ description: 'Membre ajouté avec succès.' })
+  @ApiCreatedResponse({ description: 'Member added successfully.' })
   addMember(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -218,9 +218,9 @@ export class AssociationsController {
   @Patch(':id/members/:membershipId')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Mettre à jour le rôle ou le titre d’un membre de l’association',
+    summary: 'Update the role or title of an association member',
   })
-  @ApiOkResponse({ description: 'Membre mis à jour.' })
+  @ApiOkResponse({ description: 'Member updated.' })
   updateMember(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
@@ -238,9 +238,9 @@ export class AssociationsController {
   @Delete(':id/members/:membershipId')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Retirer / Révoquer un membre du bureau de l’association',
+    summary: 'Remove or revoke a board member from the association',
   })
-  @ApiOkResponse({ description: 'Membre révoqué avec succès.' })
+  @ApiOkResponse({ description: 'Member revoked successfully.' })
   removeMember(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('membershipId', ParseUUIDPipe) membershipId: string,

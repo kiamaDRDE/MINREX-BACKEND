@@ -2,19 +2,19 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ChatSourceDto {
   @ApiProperty({
-    description: 'Titre officiel du document de référence',
-    example: 'Guide Consulaire Officiel du Recensement (Édition 2026)',
+    description: 'Official title of the reference document',
+    example: 'Official Consular Registration Guide (2026 Edition)',
   })
   title!: string;
 
   @ApiProperty({
-    description: 'Référence légale ou administrative du texte',
-    example: 'Décret N° 2013/112 fixant les droits de chancellerie',
+    description: 'Legal or administrative reference of the text',
+    example: 'Decree No. 2013/112 setting chancery fees',
   })
   reference!: string;
 
   @ApiPropertyOptional({
-    description: 'Date de dernière mise à jour ou validation de la source',
+    description: 'Last update or validation date of the source',
     example: '2026-01-15',
   })
   updatedAt?: string;
@@ -31,7 +31,7 @@ export type ActionCardType =
 
 export class ActionCardDto {
   @ApiProperty({
-    description: 'Type d’action d’interface proposée au membre',
+    description: 'UI action type offered to the member',
     example: 'OPEN_INTERNAL_ROUTE',
     enum: [
       'OPEN_INTERNAL_ROUTE',
@@ -46,25 +46,25 @@ export class ActionCardDto {
   type!: ActionCardType;
 
   @ApiProperty({
-    description: 'Titre explicite de la carte d’action',
-    example: 'Accéder à mon dossier de recensement',
+    description: 'Explicit title of the action card',
+    example: 'Open my census dossier',
   })
   title!: string;
 
   @ApiProperty({
-    description: 'Description claire de la démarche',
-    example: 'Consulter l’état d’avancement de votre immatriculation consulaire.',
+    description: 'Clear description of the procedure',
+    example: 'Check the current status of your consular registration.',
   })
   description!: string;
 
   @ApiPropertyOptional({
-    description: 'Lien de redirection interne validé (liste blanche)',
+    description: 'Validated internal redirect path (allowlisted)',
     example: '/espace/recensement',
   })
   actionUrl?: string;
 
   @ApiPropertyOptional({
-    description: 'Données typées pour pré-remplissage contrôlé (soumission non automatique)',
+    description: 'Typed data for controlled prefill (never auto-submitted)',
     example: { urgency: 'HIGH', categoryId: 'arrestation', city: 'Paris' },
   })
   prefillData?: Record<string, unknown>;
@@ -72,35 +72,35 @@ export class ActionCardDto {
 
 export class ChatResponseDto {
   @ApiProperty({
-    description: 'Identifiant de session conversationnelle',
+    description: 'Conversational session identifier',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   conversationId!: string;
 
   @ApiProperty({
-    description: 'Réponse rédigée en Markdown avec ton régalien et bienveillant',
+    description: 'Markdown answer drafted in an official, supportive consular tone',
     example:
-      'Pour obtenir votre carte consulaire auprès de l’Ambassade du Cameroun à Paris...',
+      'To obtain your consular card at the Embassy of Cameroon in Paris...',
   })
   reply!: string;
 
   @ApiPropertyOptional({
-    description: 'Sources officielles approuvées ayant justifié la réponse',
+    description: 'Approved official sources supporting the answer',
     type: [ChatSourceDto],
   })
   sources?: ChatSourceDto[];
 
   @ApiPropertyOptional({
-    description: 'Cartes interactives d’orientation ou de pré-remplissage',
+    description: 'Interactive guidance or prefill action cards',
     type: [ActionCardDto],
   })
   actionCards?: ActionCardDto[];
 
   @ApiProperty({
-    description: 'Suggestions de questions suivantes pertinentes',
+    description: 'Relevant follow-up question suggestions',
     example: [
-      'Quelles sont les pièces justificatives exigées ?',
-      'Quels sont les délais de délivrance ?',
+      'Which supporting documents are required?',
+      'What are the standard processing times?',
     ],
   })
   suggestedFollowUps!: string[];

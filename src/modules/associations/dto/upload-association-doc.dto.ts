@@ -10,7 +10,7 @@ import {
 
 export class UploadAssociationDocumentDto {
   @ApiProperty({
-    description: 'Type de document (STATUTS, RECEPISSE, PV_ASSEMBLEE, LISTE_BUREAU, AUTRE)',
+    description: 'Document type (STATUTS, RECEPISSE, PV_ASSEMBLEE, LISTE_BUREAU, AUTRE)',
     example: 'RECEPISSE',
   })
   @IsString()
@@ -19,8 +19,8 @@ export class UploadAssociationDocumentDto {
   type!: string;
 
   @ApiProperty({
-    description: 'Intitulé ou titre du document',
-    example: 'Récépissé officiel de déclaration en Préfecture',
+    description: 'Document label or title',
+    example: 'Official prefecture declaration receipt',
   })
   @IsString()
   @IsNotEmpty()
@@ -28,8 +28,8 @@ export class UploadAssociationDocumentDto {
   title!: string;
 
   @ApiProperty({
-    description: 'URL sécurisée d’accès au fichier',
-    example: 'https://storage.minrex.cm/associations/docs/recepisse.pdf',
+    description: 'Secure file access URL',
+    example: 'https://storage.minrex.cm/associations/docs/receipt.pdf',
   })
   @IsUrl()
   @IsNotEmpty()
@@ -37,8 +37,8 @@ export class UploadAssociationDocumentDto {
   fileUrl!: string;
 
   @ApiProperty({
-    description: 'Clé de stockage interne (S3/MinIO key)',
-    example: 'associations/assoc-123/recepisse.pdf',
+    description: 'Internal storage object key (S3/MinIO key)',
+    example: 'associations/assoc-123/receipt.pdf',
   })
   @IsString()
   @IsNotEmpty()
@@ -46,7 +46,7 @@ export class UploadAssociationDocumentDto {
   fileKey!: string;
 
   @ApiProperty({
-    description: 'Taille du fichier en octets',
+    description: 'File size in bytes',
     example: 1048576,
   })
   @IsInt()
@@ -54,7 +54,7 @@ export class UploadAssociationDocumentDto {
   fileSize!: number;
 
   @ApiProperty({
-    description: 'Type MIME du document (application/pdf, image/jpeg, etc.)',
+    description: 'Document MIME type (application/pdf, image/jpeg, etc.)',
     example: 'application/pdf',
   })
   @IsString()

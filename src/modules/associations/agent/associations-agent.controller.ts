@@ -38,7 +38,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-@ApiTags('Associations - Agent & Consular Processing')
+@ApiTags('Associations - Agent Processing')
 @ApiBearerAuth('access-token')
 @Controller('associations/agent')
 @UseGuards(AccessTokenGuard, PermissionsGuard)
@@ -51,11 +51,11 @@ export class AssociationsAgentController {
     allowAssignedPosts: true,
   })
   @ApiOperation({
-    summary: 'File d’instruction consulaire des associations',
+    summary: 'Consular review queue for associations',
     description:
-      'Liste paginée des dossiers en attente d’instruction ou de validation consulaire pour les postes assignés à l’agent.',
+      'Paginated list of association dossiers awaiting consular review or approval for posts assigned to the agent.',
   })
-  @ApiOkResponse({ description: 'File d’attente consulaire.' })
+  @ApiOkResponse({ description: 'Consular review queue.' })
   getAgentQueue(
     @Req() request: AuthenticatedRequest,
     @Query() query: QueryAssociationsDto,
@@ -74,9 +74,9 @@ export class AssociationsAgentController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Prendre en charge l’instruction d’un dossier d’association (UNDER_REVIEW)',
+    summary: 'Start consular review of an association dossier (UNDER_REVIEW)',
   })
-  @ApiOkResponse({ description: 'Dossier pris en charge.' })
+  @ApiOkResponse({ description: 'Association dossier taken under review.' })
   startReview(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -92,9 +92,9 @@ export class AssociationsAgentController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Demander un complément ou une correction motivée au déclarant (CORRECTION_REQUIRED)',
+    summary: 'Request additional documents or motivated corrections (CORRECTION_REQUIRED)',
   })
-  @ApiOkResponse({ description: 'Demande de correction transmise au déclarant.' })
+  @ApiOkResponse({ description: 'Correction request sent to the declarant.' })
   requestCorrection(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -111,11 +111,11 @@ export class AssociationsAgentController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Valider et certifier officiellement l’association (APPROVED)',
+    summary: 'Officially approve and certify an association (APPROVED)',
     description:
-      'Accorde la certification consulaire numérique et publie l’association dans l’annuaire officiel.',
+      'Grants digital consular certification and publishes the association in the official directory.',
   })
-  @ApiOkResponse({ description: 'Association approuvée et certifiée.' })
+  @ApiOkResponse({ description: 'Association approved and certified.' })
   approveAssociation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -131,9 +131,9 @@ export class AssociationsAgentController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Rejeter définitivement la demande d’enregistrement avec motif légal (REJECTED)',
+    summary: 'Permanently reject an association registration request with legal motive (REJECTED)',
   })
-  @ApiOkResponse({ description: 'Association rejetée.' })
+  @ApiOkResponse({ description: 'Association rejected.' })
   rejectAssociation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -150,9 +150,9 @@ export class AssociationsAgentController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Suspendre administrativement une association certifiée (SUSPENDED)',
+    summary: 'Administratively suspend a certified association (SUSPENDED)',
   })
-  @ApiOkResponse({ description: 'Association suspendue administrativement.' })
+  @ApiOkResponse({ description: 'Association administratively suspended.' })
   suspendAssociation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,

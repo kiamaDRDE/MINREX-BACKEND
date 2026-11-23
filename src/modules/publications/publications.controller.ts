@@ -39,7 +39,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-@ApiTags('Publications, Actualités & Valorisation (MPV) - Espace Citoyen & Public')
+@ApiTags('Publications')
 @ApiBearerAuth('access-token')
 @Controller('publications')
 @UseGuards(AccessTokenGuard, PermissionsGuard)
@@ -48,7 +48,7 @@ export class PublicationsController {
 
   /*
   |--------------------------------------------------------------------------
-  | 1. Fil d'actualité & Consultation publique / citoyenne
+  | 1. Official & Community News Feed
   |--------------------------------------------------------------------------
   */
 
@@ -61,11 +61,11 @@ export class PublicationsController {
     allowAssignedPosts: true,
   })
   @ApiOperation({
-    summary: 'Fil d’actualités officiel et communautaire (Publications publiées)',
+    summary: 'Official and community news feed (published articles)',
     description:
-      'Recherche paginée, filtrable par type, portée consulaire, tag thématique ou mise à la une.',
+      'Paginated search filterable by publication type, consular scope, thematic tag, or featured status.',
   })
-  @ApiOkResponse({ description: 'Publications publiées paginées.' })
+  @ApiOkResponse({ description: 'Paginated published items.' })
   getFeed(@Query() query: QueryPublicationsDto) {
     return this.publicationsService.getPublicFeed(query);
   }
@@ -73,18 +73,18 @@ export class PublicationsController {
   @Get('me')
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.READ_SELF)
   @ApiOperation({
-    summary: 'Lister les publications rédigées par l’utilisateur connecté',
+    summary: 'List publications authored by the current user',
     description:
-      'Affiche tous les statuts (brouillons, en attente N1/N2, validées, corrections requises).',
+      'Displays all statuses (drafts, pending Level 1/Level 2 review, published, correction required).',
   })
-  @ApiOkResponse({ description: 'Liste des publications de l’auteur.' })
+  @ApiOkResponse({ description: 'List of author publications.' })
   getMyPublications(@Req() request: AuthenticatedRequest) {
     return this.publicationsService.getMyPublications(request.auth!.userId!);
   }
 
   /*
   |--------------------------------------------------------------------------
-  | 2. Consultation unitaire par Slug ou UUID
+  | 2. Single Publication Lookup by Slug or UUID
   |--------------------------------------------------------------------------
   */
 
@@ -98,9 +98,9 @@ export class PublicationsController {
     resourceIdParam: 'identifier',
   })
   @ApiOperation({
-    summary: 'Obtenir le détail d’une publication par son slug ou son UUID',
+    summary: 'Get publication details by slug or UUID',
   })
-  @ApiOkResponse({ description: 'Détail de la publication.' })
+  @ApiOkResponse({ description: 'Publication details.' })
   getPublication(
     @Param('identifier') identifier: string,
     @Req() request: AuthenticatedRequest,
@@ -113,16 +113,16 @@ export class PublicationsController {
 
   /*
   |--------------------------------------------------------------------------
-  | 3. Rédaction & Cycle de vie citoyen / associatif
+  | 3. Authoring & Citizen / Association Lifecycle
   |--------------------------------------------------------------------------
   */
 
   @Post()
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.CREATE)
   @ApiOperation({
-    summary: 'Créer un brouillon de publication, article ou communiqué',
+    summary: 'Create a draft publication, article, or official notice',
   })
-  @ApiCreatedResponse({ description: 'Publication créée en brouillon.' })
+  @ApiCreatedResponse({ description: 'Publication draft created.' })
   createPublication(
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreatePublicationDto,
@@ -133,9 +133,9 @@ export class PublicationsController {
   @Patch(':id')
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.UPDATE_SELF)
   @ApiOperation({
-    summary: 'Modifier un brouillon ou répondre à une demande de correction',
+    summary: 'Update a draft or address a correction request',
   })
-  @ApiOkResponse({ description: 'Publication mise à jour.' })
+  @ApiOkResponse({ description: 'Publication updated.' })
   updatePublication(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -148,9 +148,9 @@ export class PublicationsController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.SUBMIT)
   @ApiOperation({
-    summary: 'Soumettre la publication pour examen au Niveau 1 (PENDING_LEVEL1_REVIEW)',
+    summary: 'Submit a publication for Level 1 review (PENDING_LEVEL1_REVIEW)',
   })
-  @ApiOkResponse({ description: 'Publication soumise avec succès.' })
+  @ApiOkResponse({ description: 'Publication submitted successfully.' })
   submitPublication(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -168,9 +168,9 @@ export class PublicationsController {
     resourceIdParam: 'id',
   })
   @ApiOperation({
-    summary: 'Supprimer une publication (Brouillon par l’auteur ou suppression admin)',
+    summary: 'Delete a publication (author draft or administrative deletion)',
   })
-  @ApiOkResponse({ description: 'Publication supprimée.' })
+  @ApiOkResponse({ description: 'Publication deleted.' })
   deletePublication(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,

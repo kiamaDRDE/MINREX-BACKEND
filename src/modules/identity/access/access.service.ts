@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import {
@@ -14,6 +15,9 @@ import {
 import {
   PrismaService,
 } from '../../../infrastructure/database/prisma.service.js';
+import {
+  I18nService,
+} from '../../../infrastructure/i18n/i18n.service.js';
 
 import {
   SYSTEM_ROLE_CODES,
@@ -34,6 +38,8 @@ export class AccessService {
       PrismaService,
     private readonly notifications:
       NotificationEventBusService,
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
 
   /*
@@ -117,10 +123,17 @@ export class AccessService {
               role.code,
 
             name:
-              role.name,
+              this.i18n
+                ? this.i18n.translateRoleName(role.code, role.name)
+                : role.name,
 
             description:
-              role.description,
+              this.i18n
+                ? this.i18n.translateRoleDescription(
+                    role.code,
+                    role.description,
+                  )
+                : role.description,
 
             scope:
               role.scope,
@@ -135,8 +148,21 @@ export class AccessService {
               role.permissions.map(
                 ({
                   permission,
-                }) =>
-                  permission,
+                }) => ({
+                  ...permission,
+                  name: this.i18n
+                    ? this.i18n.translatePermissionName(
+                        permission.code,
+                        permission.name,
+                      )
+                    : permission.name,
+                  description: this.i18n
+                    ? this.i18n.translatePermissionDescription(
+                        permission.code,
+                        permission.description,
+                      )
+                    : permission.description,
+                }),
               ),
           }),
         ),
@@ -173,8 +199,18 @@ export class AccessService {
       });
 
     return {
-      items:
-        permissions,
+      items: permissions.map((permission) => ({
+        ...permission,
+        name: this.i18n
+          ? this.i18n.translatePermissionName(permission.code, permission.name)
+          : permission.name,
+        description: this.i18n
+          ? this.i18n.translatePermissionDescription(
+              permission.code,
+              permission.description,
+            )
+          : permission.description,
+      })),
     };
   }
 
@@ -325,7 +361,24 @@ export class AccessService {
 
     return {
       user,
-      assignments,
+      assignments: assignments.map((assignment) => ({
+        ...assignment,
+        role: {
+          ...assignment.role,
+          name: this.i18n
+            ? this.i18n.translateRoleName(
+                assignment.role.code,
+                assignment.role.name,
+              )
+            : assignment.role.name,
+          description: this.i18n
+            ? this.i18n.translateRoleDescription(
+                assignment.role.code,
+                assignment.role.description,
+              )
+            : assignment.role.description,
+        },
+      })),
     };
   }
 

@@ -8,6 +8,7 @@ import { envValidationSchema } from './config/env.validation.js';
 import { RedisModule } from './infrastructure/cache/redis.module.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { HealthModule } from './infrastructure/health/health.module.js';
+import { I18nModule } from './infrastructure/i18n/i18n.module.js';
 import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MailModule } from './infrastructure/mail/mail.module.js';
@@ -29,6 +30,7 @@ import { ChatbotModule } from './modules/chatbot/chatbot.module.js';
     }),
 
     LoggingModule,
+    I18nModule,
     DatabaseModule,
     RedisModule,
     HealthModule,

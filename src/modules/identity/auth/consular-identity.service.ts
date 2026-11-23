@@ -4,7 +4,6 @@ import {
   CensusDocumentStatus,
   CensusDocumentType,
   CensusStatus,
-  PreferredLanguage,
   UserStatus,
 } from '../../../generated/prisma/enums.js';
 import { assignConsularIdentifierIfMissing } from '../../../common/utils/consular-id.util.js';
@@ -23,7 +22,7 @@ export interface ConsularVerifiedUser {
   profile: {
     firstName: string;
     lastName: string;
-    preferredLanguage: PreferredLanguage;
+    preferredLanguage: string;
   } | null;
 }
 

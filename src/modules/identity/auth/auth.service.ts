@@ -8,6 +8,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -25,15 +26,26 @@ import {
 } from 'node:crypto';
 
 import {
+  NotificationChannel,
+  NotificationPriority,
+  NotificationStatus,
+  NotificationType,
   UserStatus,
   VerificationTokenType,
 } from '../../../generated/prisma/enums.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import { RedisService } from '../../../infrastructure/cache/redis.service.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { I18nService } from '../../../infrastructure/i18n/i18n.service.js';
+import {
+  DEFAULT_LOCALE,
+  normalizeLocale,
+} from '../../../infrastructure/i18n/supported-locales.js';
 import { MailService } from '../../../infrastructure/mail/mail.service.js';
 import { SmsService } from '../../../infrastructure/sms/sms.service.js';
 
 import { ConsularIdentityService } from './consular-identity.service.js';
+import { ChangeMyPasswordDto } from './dto/change-my-password.dto.js';
 import { ConsularChallengeDto } from './dto/consular-challenge.dto.js';
 import { ConsularVerifyDto } from './dto/consular-verify.dto.js';
 import { DevActivateDto } from './dto/dev-activate.dto.js';
@@ -41,6 +53,7 @@ import { DevGrantAdminDto } from './dto/dev-grant-admin.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { RequestOtpDto } from './dto/request-otp.dto.js';
 import { ResendVerificationDto } from './dto/resend-verification.dto.js';
+import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 
@@ -65,6 +78,7 @@ export class AuthService {
     private readonly consularIdentityService: ConsularIdentityService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    @Optional() private readonly i18n?: I18nService,
   ) {}
 
   /*
@@ -1620,8 +1634,10 @@ export class AuthService {
           select: {
             firstName: true,
             lastName: true,
+            displayName: true,
+            photoUrl: true,
             preferredLanguage: true,
-
+            residenceCountry: true,
           },
         },
       },
@@ -1637,6 +1653,239 @@ export class AuthService {
 
     return {
       user,
+    };
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | SELF-SERVICE PROFILE & LANGUAGE PREFERENCE
+  |--------------------------------------------------------------------------
+  */
+
+  async updateMyProfile(userId: string, dto: UpdateMyProfileDto) {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        phone: true,
+        status: true,
+        emailVerifiedAt: true,
+        profile: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+      },
+    });
+
+    if (!existing) {
+      throw new UnauthorizedException('Authenticated user no longer exists.');
+    }
+
+    if (existing.status !== UserStatus.ACTIVE || !existing.emailVerifiedAt) {
+      throw new UnauthorizedException('This account is not currently active.');
+    }
+
+    let normalizedPhone: string | null | undefined = undefined;
+    if (dto.phone !== undefined) {
+      if (dto.phone === null || dto.phone === '') {
+        normalizedPhone = null;
+      } else {
+        const parsedPhone = parsePhoneNumberFromString(dto.phone);
+        if (!parsedPhone || !parsedPhone.isValid()) {
+          throw new BadRequestException(
+            this.i18n?.t('errors.invalidPhone') ??
+              'The supplied phone number is invalid.',
+          );
+        }
+        normalizedPhone = parsedPhone.number.toString();
+
+        if (normalizedPhone !== existing.phone) {
+          const duplicatePhone = await this.prisma.user.findFirst({
+            where: {
+              phone: normalizedPhone,
+              id: { not: userId },
+            },
+            select: { id: true },
+          });
+
+          if (duplicatePhone) {
+            throw new ConflictException(
+              this.i18n?.t('errors.phoneAlreadyInUse') ??
+                'An account already exists with this phone number.',
+            );
+          }
+        }
+      }
+    }
+
+    let normalizedLanguage: string | undefined = undefined;
+    if (dto.preferredLanguage !== undefined) {
+      const resolved = normalizeLocale(dto.preferredLanguage);
+      if (!resolved) {
+        throw new BadRequestException(
+          this.i18n?.t('errors.unsupportedLocale') ??
+            'The requested language is not supported.',
+        );
+      }
+      normalizedLanguage = resolved;
+    }
+
+    const hasProfileUpdate =
+      dto.firstName !== undefined ||
+      dto.lastName !== undefined ||
+      dto.displayName !== undefined ||
+      dto.residenceCountry !== undefined ||
+      normalizedLanguage !== undefined;
+
+    await this.prisma.$transaction(async (tx) => {
+      if (normalizedPhone !== undefined) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { phone: normalizedPhone },
+        });
+      }
+
+      if (hasProfileUpdate) {
+        if (existing.profile) {
+          const profileData: Prisma.UserProfileUpdateInput = {};
+          if (dto.firstName !== undefined) {
+            profileData.firstName = dto.firstName;
+          }
+          if (dto.lastName !== undefined) {
+            profileData.lastName = dto.lastName;
+          }
+          if (dto.displayName !== undefined) {
+            profileData.displayName =
+              dto.displayName === '' ? null : dto.displayName;
+          }
+          if (dto.residenceCountry !== undefined) {
+            profileData.residenceCountry =
+              dto.residenceCountry === '' ? null : dto.residenceCountry;
+          }
+          if (normalizedLanguage !== undefined) {
+            profileData.preferredLanguage = normalizedLanguage;
+          }
+
+          await tx.userProfile.update({
+            where: { userId },
+            data: profileData,
+          });
+        } else {
+          await tx.userProfile.create({
+            data: {
+              userId,
+              firstName: dto.firstName ?? 'MINREX',
+              lastName: dto.lastName ?? 'User',
+              displayName:
+                dto.displayName === '' ? null : (dto.displayName ?? null),
+              residenceCountry:
+                dto.residenceCountry === ''
+                  ? null
+                  : (dto.residenceCountry ?? null),
+              preferredLanguage: normalizedLanguage ?? DEFAULT_LOCALE,
+            },
+          });
+        }
+      }
+    });
+
+    return this.getCurrentUser(userId);
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | SELF-SERVICE PASSWORD CHANGE
+  |--------------------------------------------------------------------------
+  */
+
+  async changeMyPassword(userId: string, dto: ChangeMyPasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        status: true,
+        emailVerifiedAt: true,
+        passwordHash: true,
+        profile: {
+          select: {
+            preferredLanguage: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Authenticated user no longer exists.');
+    }
+
+    if (user.status !== UserStatus.ACTIVE || !user.emailVerifiedAt) {
+      throw new UnauthorizedException('This account is not currently active.');
+    }
+
+    const userLocale = normalizeLocale(user.profile?.preferredLanguage) ?? undefined;
+
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        this.i18n?.t('errors.passwordNotConfigured', undefined, userLocale) ??
+          'No password is configured for this account.',
+      );
+    }
+
+    const currentValid = await argon2.verify(
+      user.passwordHash,
+      dto.currentPassword,
+    );
+
+    if (!currentValid) {
+      throw new BadRequestException(
+        this.i18n?.t('errors.invalidCurrentPassword', undefined, userLocale) ??
+          'The current password is incorrect.',
+      );
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException(
+        this.i18n?.t('errors.samePasswordNotAllowed', undefined, userLocale) ??
+          'The new password must be different from your current password.',
+      );
+    }
+
+    const newPasswordHash = await argon2.hash(dto.newPassword, {
+      type: argon2.argon2id,
+    });
+
+    const notifTitle =
+      this.i18n?.t('security.passwordChangedTitle', undefined, userLocale) ??
+      'Password updated';
+    const notifContent =
+      this.i18n?.t('security.passwordChangedMessage', undefined, userLocale) ??
+      'Your MINREX account password has been updated successfully.';
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: newPasswordHash },
+      });
+
+      await tx.notification.create({
+        data: {
+          recipientId: userId,
+          type: NotificationType.SYSTEM_SECURITY,
+          priority: NotificationPriority.HIGH,
+          channels: [NotificationChannel.IN_APP],
+          status: NotificationStatus.UNREAD,
+          title: notifTitle,
+          content: notifContent,
+        },
+      });
+    });
+
+    return {
+      changed: true,
+      message: notifTitle,
     };
   }
 

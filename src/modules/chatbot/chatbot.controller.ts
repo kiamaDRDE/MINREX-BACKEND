@@ -27,7 +27,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-@ApiTags('Assistant Virtuel Souverain (Chatbot MINREX)')
+@ApiTags('Chatbot')
 @ApiBearerAuth('access-token')
 @Controller('chatbot')
 @UseGuards(AccessTokenGuard)
@@ -36,13 +36,13 @@ export class ChatbotController {
 
   @Post('member/message')
   @ApiOperation({
-    summary: 'Poser une question à l’assistant numérique MINREX',
+    summary: 'Ask a question to the MINREX virtual assistant',
     description:
-      'Traite la question en langage naturel avec vérification RAG et outils sécurisés en lecture seule réservés au membre connecté.',
+      'Processes natural-language queries with RAG verification and read-only tools scoped to the authenticated citizen.',
   })
   @ApiOkResponse({
     description:
-      'Réponse administrative structurée avec sources officielles, cartes d’actions directes et suggestions',
+      'Structured administrative answer with official sources, direct action cards, and follow-up suggestions.',
     type: ChatResponseDto,
   })
   async sendMessage(
@@ -51,7 +51,7 @@ export class ChatbotController {
   ): Promise<ChatResponseDto> {
     const userId = req.auth?.userId;
     if (!userId) {
-      throw new UnauthorizedException('Identité citoyenne non authentifiée.');
+      throw new UnauthorizedException('Unauthenticated citizen identity.');
     }
 
     return this.orchestrator.handleUserMessage({
@@ -64,17 +64,18 @@ export class ChatbotController {
 
   @Get('member/suggestions')
   @ApiOperation({
-    summary: 'Obtenir les suggestions d’amorçage contextuelles',
+    summary: 'Get contextual starter suggestions',
     description:
-      'Fournit les suggestions pertinentes selon l’écran où se trouve le membre.',
+      'Returns relevant prompt suggestions based on the current screen visited by the diaspora member.',
   })
+  @ApiOkResponse({ description: 'Contextual chatbot starter suggestions.' })
   async getSuggestions(
     @Req() req: AuthenticatedRequest,
     @Query('currentRoute') currentRoute?: string,
   ) {
     const userId = req.auth?.userId;
     if (!userId) {
-      throw new UnauthorizedException('Identité citoyenne non authentifiée.');
+      throw new UnauthorizedException('Unauthenticated citizen identity.');
     }
 
     return this.orchestrator.getSuggestions(userId, currentRoute);

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 
 import {
   RoleScope,
@@ -7,6 +7,9 @@ import {
 import {
   PrismaService,
 } from '../../../infrastructure/database/prisma.service.js';
+import {
+  I18nService,
+} from '../../../infrastructure/i18n/i18n.service.js';
 
 import type {
   AuthorizationContext,
@@ -17,6 +20,8 @@ export class AuthorizationService {
   constructor(
     private readonly prisma:
       PrismaService,
+    @Optional()
+    private readonly i18n?: I18nService,
   ) {}
 
   /*
@@ -489,10 +494,20 @@ export class AuthorizationService {
                 assignment.role.code,
 
               name:
-                assignment.role.name,
+                this.i18n
+                  ? this.i18n.translateRoleName(
+                      assignment.role.code,
+                      assignment.role.name,
+                    )
+                  : assignment.role.name,
 
               description:
-                assignment.role.description,
+                this.i18n
+                  ? this.i18n.translateRoleDescription(
+                      assignment.role.code,
+                      assignment.role.description,
+                    )
+                  : assignment.role.description,
 
               scope:
                 assignment.role.scope,
@@ -511,8 +526,21 @@ export class AuthorizationService {
               assignment.role.permissions.map(
                 ({
                   permission,
-                }) =>
-                  permission,
+                }) => ({
+                  ...permission,
+                  name: this.i18n
+                    ? this.i18n.translatePermissionName(
+                        permission.code,
+                        permission.name,
+                      )
+                    : permission.name,
+                  description: this.i18n
+                    ? this.i18n.translatePermissionDescription(
+                        permission.code,
+                        permission.description,
+                      )
+                    : permission.description,
+                }),
               ),
           }),
         ),

@@ -1,0 +1,278 @@
+{
+  "roles": {
+    "PLATFORM_ADMIN": {
+      "name": "Platform Administrator",
+      "description": "Technical and functional administrator of the MINREX platform with global access to platform administration capabilities."
+    },
+    "MINREX_CENTRAL_AGENT": {
+      "name": "MINREX Central Agent",
+      "description": "MINREX central-level agent responsible for cross-post consultation and management of authorized workflows."
+    },
+    "POST_MANAGER": {
+      "name": "Diplomatic Post Manager",
+      "description": "Manager responsible for authorized workflows within a specific diplomatic post."
+    },
+    "CONSULAR_AGENT": {
+      "name": "Consular Agent",
+      "description": "Consular agent authorized to process census and assistance activities within an assigned diplomatic post."
+    },
+    "DIASPORA_MEMBER": {
+      "name": "Diaspora Member",
+      "description": "Standard diaspora user with permissions limited to their own census, assistance, and talent activities."
+    },
+    "MENTOR_EXPERT": {
+      "name": "Mentor / Expert",
+      "description": "Diaspora mentor or expert participating in talent and mentorship activities."
+    }
+  },
+  "permissions": {
+    "identity_users_read": {
+      "name": "Read users",
+      "description": "Allows access to user account and profile information."
+    },
+    "identity_users_manage": {
+      "name": "Manage users",
+      "description": "Allows administrative management of user accounts and account status."
+    },
+    "access_roles_read": {
+      "name": "Read roles",
+      "description": "Allows viewing available roles and their configuration."
+    },
+    "access_roles_manage": {
+      "name": "Manage roles",
+      "description": "Allows administrative management of roles."
+    },
+    "access_roles_assign": {
+      "name": "Assign roles",
+      "description": "Allows assigning and revoking role assignments for users."
+    },
+    "access_permissions_read": {
+      "name": "Read permissions",
+      "description": "Allows viewing the MINREX permission catalogue."
+    },
+    "network_manage": {
+      "name": "Manage diplomatic network",
+      "description": "Allows management of countries, diplomatic post types, diplomatic posts, services, and geographic coverage."
+    },
+    "network_posts_read": {
+      "name": "Read diplomatic posts",
+      "description": "Allows viewing diplomatic posts and their basic organizational information."
+    },
+    "census_records_create": {
+      "name": "Create census record",
+      "description": "Allows a diaspora member to create a census record."
+    },
+    "census_records_read_self": {
+      "name": "Read own census record",
+      "description": "Allows a diaspora member to view their own census record."
+    },
+    "census_records_read": {
+      "name": "Read census records",
+      "description": "Allows authorized MINREX personnel to view census records within their authorization scope."
+    },
+    "census_records_review": {
+      "name": "Review census records",
+      "description": "Allows authorized personnel to review submitted census records."
+    },
+    "census_records_request_correction": {
+      "name": "Request census correction",
+      "description": "Allows authorized personnel to request corrections to a submitted census record."
+    },
+    "census_records_verify": {
+      "name": "Verify census records",
+      "description": "Allows authorized personnel to validate a census record after review."
+    },
+    "assistance_cases_create": {
+      "name": "Create assistance case",
+      "description": "Allows a diaspora member to submit a consular assistance request."
+    },
+    "assistance_cases_read_self": {
+      "name": "Read own assistance cases",
+      "description": "Allows a diaspora member to view and follow their own assistance requests."
+    },
+    "assistance_cases_read": {
+      "name": "Read assistance cases",
+      "description": "Allows authorized personnel to view assistance cases within their authorization scope."
+    },
+    "assistance_cases_assign": {
+      "name": "Assign assistance cases",
+      "description": "Allows authorized personnel to assign assistance cases for handling."
+    },
+    "assistance_cases_update": {
+      "name": "Update assistance cases",
+      "description": "Allows authorized personnel to update the processing and status of assistance cases."
+    },
+    "assistance_cases_close": {
+      "name": "Close assistance cases",
+      "description": "Allows authorized personnel to resolve and close assistance cases."
+    },
+    "assistance_protocols_manage": {
+      "name": "Manage assistance protocols",
+      "description": "Allows platform administrators to create, edit, activate, and manage consular assistance protocols and steps."
+    },
+    "talent_profiles_manage_self": {
+      "name": "Manage own talent profile",
+      "description": "Allows a user to create and update their own talent profile."
+    },
+    "talent_profiles_read": {
+      "name": "Read talent profiles",
+      "description": "Allows authorized users to consult talent profiles."
+    },
+    "talent_mentorship_request": {
+      "name": "Request mentorship",
+      "description": "Allows an eligible user to submit a mentorship request."
+    },
+    "talent_mentorship_manage": {
+      "name": "Manage mentorship",
+      "description": "Allows authorized mentors or MINREX personnel to manage mentorship activities."
+    },
+    "talent_mentorship_handle": {
+      "name": "Handle assigned mentorship",
+      "description": "Allows an authorized mentor to handle mentorship requests assigned to them."
+    },
+    "associations_create": {
+      "name": "Create association draft",
+      "description": "Allows a user to initiate and create an association draft."
+    },
+    "associations_read_self": {
+      "name": "Read own associations",
+      "description": "Allows a user to consult associations they created or belong to."
+    },
+    "associations_update_self": {
+      "name": "Update own association",
+      "description": "Allows a representative to edit their association draft or correction."
+    },
+    "associations_submit": {
+      "name": "Submit association",
+      "description": "Allows a representative to submit an association for consular review."
+    },
+    "associations_read": {
+      "name": "Read all associations",
+      "description": "Allows authorized consular or central staff to read associations in their scope."
+    },
+    "associations_review": {
+      "name": "Review association",
+      "description": "Allows a consular agent to take charge of and review an association dossier."
+    },
+    "associations_request_correction": {
+      "name": "Request association correction",
+      "description": "Allows an agent to send back an association dossier for correction with a mandatory motive."
+    },
+    "associations_approve": {
+      "name": "Approve association",
+      "description": "Allows a diplomatic post manager or central staff to approve and certify an association."
+    },
+    "associations_reject": {
+      "name": "Reject association",
+      "description": "Allows a diplomatic post manager or central staff to reject an association with a mandatory motive."
+    },
+    "associations_suspend": {
+      "name": "Suspend association",
+      "description": "Allows an authorized manager to suspend a previously approved association."
+    },
+    "associations_manage": {
+      "name": "Manage all associations",
+      "description": "Allows administrative oversight over the national diaspora associations catalogue."
+    },
+    "notifications_read_self": {
+      "name": "Read own notifications",
+      "description": "Allows an authenticated user to receive and read their notifications."
+    },
+    "notifications_manage_self": {
+      "name": "Manage own notifications",
+      "description": "Allows an authenticated user to mark notifications as read and edit preferences."
+    },
+    "notifications_broadcast": {
+      "name": "Broadcast notifications",
+      "description": "Allows authorized personnel to broadcast urgent notifications to diaspora members."
+    },
+    "publications_create": {
+      "name": "Create publication draft",
+      "description": "Allows authoring a publication, article, or announcement draft."
+    },
+    "publications_read_self": {
+      "name": "Read own publications",
+      "description": "Allows an author to consult their authored publications and review statuses."
+    },
+    "publications_update_self": {
+      "name": "Update own publication",
+      "description": "Allows an author to modify their publication draft or submit corrections."
+    },
+    "publications_submit": {
+      "name": "Submit publication for review",
+      "description": "Allows an author to submit their draft to the consular moderation queue."
+    },
+    "publications_read": {
+      "name": "Read publications in moderation queues",
+      "description": "Allows consular or central staff to read publication review queues."
+    },
+    "publications_review_level1": {
+      "name": "Perform Level 1 publication moderation",
+      "description": "Allows territorial agents to review, request corrections, or advance publications to Level 2."
+    },
+    "publications_approve_level2": {
+      "name": "Perform Level 2 final publication approval",
+      "description": "Allows post managers or central agents to formally approve and publish publications."
+    },
+    "publications_feature": {
+      "name": "Feature publication",
+      "description": "Allows post managers or central agents to toggle featured status (Success Stories, major alerts)."
+    },
+    "publications_archive": {
+      "name": "Archive publication",
+      "description": "Allows archiving an active or expired publication."
+    },
+    "publications_delete": {
+      "name": "Delete publication",
+      "description": "Allows an author or administrator to delete an unapproved publication draft."
+    }
+  },
+  "postTypes": {
+    "AMBASSADE": {
+      "name": "Embassy",
+      "description": "Top-level bilateral diplomatic mission accredited to a foreign state."
+    },
+    "HAUT_COMMISSARIAT": {
+      "name": "High Commission",
+      "description": "Full diplomatic representation within Commonwealth member states."
+    },
+    "MISSION_PERMANENTE": {
+      "name": "Permanent Mission",
+      "description": "Multilateral representation to the United Nations, African Union, or international organizations."
+    },
+    "CONSULAT_GENERAL": {
+      "name": "Consulate General",
+      "description": "Major consular district with full consular and visa authority."
+    },
+    "CONSULAT": {
+      "name": "Consulate",
+      "description": "Consular post responsible for administrative protection and assistance to nationals."
+    },
+    "CONSULAT_HONORAIRE": {
+      "name": "Honorary Consulate",
+      "description": "Honorary consular representation providing local support to citizens."
+    },
+    "DELEGATION_PERMANENTE": {
+      "name": "Permanent Delegation",
+      "description": "Permanent diplomatic delegation to specialized international institutions."
+    },
+    "BUREAU_CONSULAIRE": {
+      "name": "Consular Office",
+      "description": "Local consular office attached to a diplomatic mission."
+    }
+  },
+  "security": {
+    "passwordChangedTitle": "Password updated",
+    "passwordChangedMessage": "Your MINREX account password has been updated successfully. If you did not perform this change, please contact support immediately.",
+    "accessUpdatedTitle": "Access permissions updated",
+    "accessUpdatedMessage": "Your permissions on the MINREX platform have been updated."
+  },
+  "errors": {
+    "invalidCurrentPassword": "The current password is incorrect.",
+    "samePasswordNotAllowed": "The new password must be different from your current password.",
+    "passwordNotConfigured": "No password is configured for this account.",
+    "invalidPhone": "The supplied phone number is invalid.",
+    "phoneAlreadyInUse": "An account already exists with this phone number.",
+    "unsupportedLocale": "The requested language is not supported."
+  }
+}

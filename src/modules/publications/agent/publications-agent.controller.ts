@@ -34,7 +34,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-@ApiTags('Publications - Agent & Moderation Processing')
+@ApiTags('Publications - Agent & Moderation')
 @ApiBearerAuth('access-token')
 @Controller('publications/agent')
 @UseGuards(AccessTokenGuard, PermissionsGuard)
@@ -47,11 +47,11 @@ export class PublicationsAgentController {
     allowAssignedPosts: true,
   })
   @ApiOperation({
-    summary: 'File de modération Niveau 1 (Agents consulaires / modérateurs territoriaux)',
+    summary: 'Level 1 moderation queue (consular agents / territorial moderators)',
     description:
-      'Liste des publications soumises en attente de vérification de premier niveau.',
+      'List of submitted publications awaiting first-level verification.',
   })
-  @ApiOkResponse({ description: 'File Niveau 1 paginée.' })
+  @ApiOkResponse({ description: 'Paginated Level 1 queue.' })
   getLevel1Queue(
     @Req() request: AuthenticatedRequest,
     @Query() query: QueryPublicationsDto,
@@ -65,11 +65,11 @@ export class PublicationsAgentController {
     allowAssignedPosts: true,
   })
   @ApiOperation({
-    summary: 'File d’approbation finale Niveau 2 (Chefs de Poste / Direction Centrale MINREX)',
+    summary: 'Level 2 final approval queue (Post Managers / MINREX Central Directorate)',
     description:
-      'Liste des publications ayant passé le Niveau 1, en attente de visa final de publication.',
+      'List of publications that passed Level 1 review and await final publishing clearance.',
   })
-  @ApiOkResponse({ description: 'File Niveau 2 paginée.' })
+  @ApiOkResponse({ description: 'Paginated Level 2 queue.' })
   getLevel2Queue(
     @Req() request: AuthenticatedRequest,
     @Query() query: QueryPublicationsDto,
@@ -85,9 +85,9 @@ export class PublicationsAgentController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.REVIEW_LEVEL1)
   @ApiOperation({
-    summary: 'Décision Niveau 1 : Validation vers Niveau 2, demande de correction ou rejet',
+    summary: 'Level 1 decision: advance to Level 2, request correction, or reject',
   })
-  @ApiOkResponse({ description: 'Décision Niveau 1 enregistrée.' })
+  @ApiOkResponse({ description: 'Level 1 decision recorded.' })
   reviewLevel1(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -104,9 +104,9 @@ export class PublicationsAgentController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.APPROVE_LEVEL2)
   @ApiOperation({
-    summary: 'Décision Niveau 2 : Approbation finale & mise en ligne souveraine',
+    summary: 'Level 2 decision: final approval and sovereign publication',
   })
-  @ApiOkResponse({ description: 'Décision Niveau 2 enregistrée et publication diffusée.' })
+  @ApiOkResponse({ description: 'Level 2 decision recorded and publication released.' })
   reviewLevel2(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -123,9 +123,9 @@ export class PublicationsAgentController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.FEATURE)
   @ApiOperation({
-    summary: 'Activer ou désactiver la mise à la une (Success Story / Alerte majeure)',
+    summary: 'Enable or disable featured spotlight status (Success Story / major alert)',
   })
-  @ApiOkResponse({ description: 'Statut de mise en avant mis à jour.' })
+  @ApiOkResponse({ description: 'Featured status updated.' })
   setFeatured(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -146,9 +146,9 @@ export class PublicationsAgentController {
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.PUBLICATIONS.ARCHIVE)
   @ApiOperation({
-    summary: 'Archiver une publication expirée ou retirée du fil d’actualités',
+    summary: 'Archive an expired or withdrawn publication',
   })
-  @ApiOkResponse({ description: 'Publication archivée.' })
+  @ApiOkResponse({ description: 'Publication archived.' })
   archivePublication(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,

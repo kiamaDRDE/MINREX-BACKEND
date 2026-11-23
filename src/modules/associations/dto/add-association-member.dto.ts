@@ -12,15 +12,15 @@ import { AssociationMemberRole } from '../../../generated/prisma/enums.js';
 
 export class AddAssociationMemberDto {
   @ApiProperty({
-    description: 'Adresse email du membre à rattacher',
-    example: 'secretaire@acif-france.org',
+    description: 'Email address of the member to link',
+    example: 'secretary@acif-france.org',
   })
   @IsEmail()
   @IsNotEmpty()
   email!: string;
 
   @ApiProperty({
-    description: 'Rôle associatif au sein de l’association',
+    description: 'Role within the association',
     enum: AssociationMemberRole,
     example: AssociationMemberRole.SECRETARY_GENERAL,
   })
@@ -29,7 +29,7 @@ export class AddAssociationMemberDto {
   role!: AssociationMemberRole;
 
   @ApiPropertyOptional({
-    description: 'Statut de représentant légal (mandataire consulaire)',
+    description: 'Legal representative status (consular proxy)',
     default: false,
   })
   @IsOptional()
@@ -37,8 +37,8 @@ export class AddAssociationMemberDto {
   isLegalRepresentative?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Titre ou fonction honorifique au sein du bureau',
-    example: 'Secrétaire Général Adjoint',
+    description: 'Honorific title or board position',
+    example: 'Deputy Secretary General',
   })
   @IsOptional()
   @IsString()
@@ -48,7 +48,7 @@ export class AddAssociationMemberDto {
 
 export class UpdateAssociationMemberDto {
   @ApiPropertyOptional({
-    description: 'Rôle associatif au sein de l’association',
+    description: 'Role within the association',
     enum: AssociationMemberRole,
   })
   @IsOptional()
@@ -56,14 +56,14 @@ export class UpdateAssociationMemberDto {
   role?: AssociationMemberRole;
 
   @ApiPropertyOptional({
-    description: 'Statut de représentant légal (mandataire consulaire)',
+    description: 'Legal representative status (consular proxy)',
   })
   @IsOptional()
   @IsBoolean()
   isLegalRepresentative?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Titre ou fonction au sein du bureau',
+    description: 'Title or board position',
   })
   @IsOptional()
   @IsString()
@@ -71,7 +71,7 @@ export class UpdateAssociationMemberDto {
   title?: string;
 
   @ApiPropertyOptional({
-    description: 'Statut d’activité du membre',
+    description: 'Member active status',
     default: true,
   })
   @IsOptional()

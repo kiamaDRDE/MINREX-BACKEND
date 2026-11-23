@@ -31,7 +31,7 @@ export type UserProfileMinAggregateOutputType = {
   lastName: string | null
   displayName: string | null
   photoUrl: string | null
-  preferredLanguage: $Enums.PreferredLanguage | null
+  preferredLanguage: string | null
   residenceCountry: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -44,7 +44,7 @@ export type UserProfileMaxAggregateOutputType = {
   lastName: string | null
   displayName: string | null
   photoUrl: string | null
-  preferredLanguage: $Enums.PreferredLanguage | null
+  preferredLanguage: string | null
   residenceCountry: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -184,7 +184,7 @@ export type UserProfileGroupByOutputType = {
   lastName: string
   displayName: string | null
   photoUrl: string | null
-  preferredLanguage: $Enums.PreferredLanguage
+  preferredLanguage: string
   residenceCountry: string | null
   createdAt: Date
   updatedAt: Date
@@ -218,7 +218,7 @@ export type UserProfileWhereInput = {
   lastName?: Prisma.StringFilter<"UserProfile"> | string
   displayName?: Prisma.StringNullableFilter<"UserProfile"> | string | null
   photoUrl?: Prisma.StringNullableFilter<"UserProfile"> | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFilter<"UserProfile"> | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFilter<"UserProfile"> | string
   residenceCountry?: Prisma.StringNullableFilter<"UserProfile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string
@@ -249,7 +249,7 @@ export type UserProfileWhereUniqueInput = Prisma.AtLeast<{
   lastName?: Prisma.StringFilter<"UserProfile"> | string
   displayName?: Prisma.StringNullableFilter<"UserProfile"> | string | null
   photoUrl?: Prisma.StringNullableFilter<"UserProfile"> | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFilter<"UserProfile"> | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFilter<"UserProfile"> | string
   residenceCountry?: Prisma.StringNullableFilter<"UserProfile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserProfile"> | Date | string
@@ -282,7 +282,7 @@ export type UserProfileScalarWhereWithAggregatesInput = {
   lastName?: Prisma.StringWithAggregatesFilter<"UserProfile"> | string
   displayName?: Prisma.StringNullableWithAggregatesFilter<"UserProfile"> | string | null
   photoUrl?: Prisma.StringNullableWithAggregatesFilter<"UserProfile"> | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageWithAggregatesFilter<"UserProfile"> | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringWithAggregatesFilter<"UserProfile"> | string
   residenceCountry?: Prisma.StringNullableWithAggregatesFilter<"UserProfile"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"UserProfile"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserProfile"> | Date | string
@@ -294,7 +294,7 @@ export type UserProfileCreateInput = {
   lastName: string
   displayName?: string | null
   photoUrl?: string | null
-  preferredLanguage?: $Enums.PreferredLanguage
+  preferredLanguage?: string
   residenceCountry?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -308,7 +308,7 @@ export type UserProfileUncheckedCreateInput = {
   lastName: string
   displayName?: string | null
   photoUrl?: string | null
-  preferredLanguage?: $Enums.PreferredLanguage
+  preferredLanguage?: string
   residenceCountry?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -320,7 +320,7 @@ export type UserProfileUpdateInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -334,7 +334,7 @@ export type UserProfileUncheckedUpdateInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -347,7 +347,7 @@ export type UserProfileCreateManyInput = {
   lastName: string
   displayName?: string | null
   photoUrl?: string | null
-  preferredLanguage?: $Enums.PreferredLanguage
+  preferredLanguage?: string
   residenceCountry?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -359,7 +359,7 @@ export type UserProfileUpdateManyMutationInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -372,7 +372,7 @@ export type UserProfileUncheckedUpdateManyInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -454,17 +454,13 @@ export type UserProfileUncheckedUpdateOneWithoutUserNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserProfileUpdateToOneWithWhereWithoutUserInput, Prisma.UserProfileUpdateWithoutUserInput>, Prisma.UserProfileUncheckedUpdateWithoutUserInput>
 }
 
-export type EnumPreferredLanguageFieldUpdateOperationsInput = {
-  set?: $Enums.PreferredLanguage
-}
-
 export type UserProfileCreateWithoutUserInput = {
   id?: string
   firstName: string
   lastName: string
   displayName?: string | null
   photoUrl?: string | null
-  preferredLanguage?: $Enums.PreferredLanguage
+  preferredLanguage?: string
   residenceCountry?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -476,7 +472,7 @@ export type UserProfileUncheckedCreateWithoutUserInput = {
   lastName: string
   displayName?: string | null
   photoUrl?: string | null
-  preferredLanguage?: $Enums.PreferredLanguage
+  preferredLanguage?: string
   residenceCountry?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -504,7 +500,7 @@ export type UserProfileUpdateWithoutUserInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -516,7 +512,7 @@ export type UserProfileUncheckedUpdateWithoutUserInput = {
   lastName?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  preferredLanguage?: Prisma.EnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage
+  preferredLanguage?: Prisma.StringFieldUpdateOperationsInput | string
   residenceCountry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -602,7 +598,7 @@ export type $UserProfilePayload<ExtArgs extends runtime.Types.Extensions.Interna
     lastName: string
     displayName: string | null
     photoUrl: string | null
-    preferredLanguage: $Enums.PreferredLanguage
+    preferredLanguage: string
     residenceCountry: string | null
     createdAt: Date
     updatedAt: Date
@@ -1036,7 +1032,7 @@ export interface UserProfileFieldRefs {
   readonly lastName: Prisma.FieldRef<"UserProfile", 'String'>
   readonly displayName: Prisma.FieldRef<"UserProfile", 'String'>
   readonly photoUrl: Prisma.FieldRef<"UserProfile", 'String'>
-  readonly preferredLanguage: Prisma.FieldRef<"UserProfile", 'PreferredLanguage'>
+  readonly preferredLanguage: Prisma.FieldRef<"UserProfile", 'String'>
   readonly residenceCountry: Prisma.FieldRef<"UserProfile", 'String'>
   readonly createdAt: Prisma.FieldRef<"UserProfile", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"UserProfile", 'DateTime'>
