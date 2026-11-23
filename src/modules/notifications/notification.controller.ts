@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -61,6 +63,23 @@ export class NotificationController {
     return this.notificationService.getUnreadCount(request.auth!.userId!);
   }
 
+  @Patch(['read-all', 'me/read-all'])
+  @RequirePermissions('notifications.manage.self')
+  @ApiOperation({ summary: 'Mark all unread notifications as read' })
+  @ApiOkResponse({ description: 'All notifications marked as read.' })
+  markAllAsRead(@Req() request: AuthenticatedRequest) {
+    return this.notificationService.markAllAsRead(request.auth!.userId!);
+  }
+
+  @Post(['read-all', 'me/read-all'])
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('notifications.manage.self')
+  @ApiOperation({ summary: 'Mark all unread notifications as read (POST alias)' })
+  @ApiOkResponse({ description: 'All notifications marked as read.' })
+  markAllAsReadPost(@Req() request: AuthenticatedRequest) {
+    return this.notificationService.markAllAsRead(request.auth!.userId!);
+  }
+
   @Patch([':id/read', 'me/:id/read'])
   @RequirePermissions('notifications.manage.self')
   @ApiOperation({ summary: 'Mark a notification as read' })
@@ -70,15 +89,6 @@ export class NotificationController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.notificationService.markAsRead(request.auth!.userId!, id);
-  }
-
-  @Patch(['read-all', 'me/read-all'])
-  @Post('me/read-all')
-  @RequirePermissions('notifications.manage.self')
-  @ApiOperation({ summary: 'Mark all unread notifications as read' })
-  @ApiOkResponse({ description: 'All notifications marked as read.' })
-  markAllAsRead(@Req() request: AuthenticatedRequest) {
-    return this.notificationService.markAllAsRead(request.auth!.userId!);
   }
 
   @Delete([':id', 'me/:id'])

@@ -82,6 +82,9 @@ export class CensusAgentService {
       (query.page - 1) *
       query.limit;
 
+    const search =
+      query.search?.trim();
+
     const where = {
       assignedPostId:
         postId,
@@ -90,6 +93,43 @@ export class CensusAgentService {
         ? {
             status:
               query.status,
+          }
+        : {}),
+
+      ...(search
+        ? {
+            OR: [
+              {
+                firstName: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                lastName: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                reference: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                residenceCity: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                email: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
           }
         : {}),
     };
@@ -111,10 +151,16 @@ export class CensusAgentService {
           take:
             query.limit,
 
-          orderBy: {
-            submittedAt:
-              'desc',
-          },
+          orderBy: [
+            {
+              submittedAt:
+                'desc',
+            },
+            {
+              createdAt:
+                'desc',
+            },
+          ],
 
           select: {
             id:

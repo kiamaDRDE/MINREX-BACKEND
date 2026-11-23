@@ -10,7 +10,9 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -25,6 +27,16 @@ export class ListCensusRecordsQueryDto {
   @IsOptional()
   @IsEnum(CensusStatus)
   status?: CensusStatus;
+
+  @ApiPropertyOptional({
+    description:
+      'Recherche libre (nom, prénom, référence, ville ou e-mail)',
+    maxLength: 120,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  search?: string;
 
   @ApiPropertyOptional({
     default: 1,
