@@ -9,6 +9,42 @@ jobs:
     name: Lint, Test and Build
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: minrex_ci
+          POSTGRES_PASSWORD: minrex_ci_password
+          POSTGRES_DB: minrex_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U minrex_ci -d minrex_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://minrex_ci:minrex_ci_password@localhost:5432/minrex_ci?schema=public
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      MAIL_HOST: localhost
+      MAIL_PORT: 1025
+      MAIL_FROM: no-reply@minrex-ci.example.com
+      FRONTEND_URL: http://localhost:8080
+      JWT_ACCESS_SECRET: minrex-ci-ephemeral-jwt-secret-key-min-32-chars
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,6 +65,12 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm exec prisma generate
+
+      - name: Apply database migrations
+        run: pnpm exec prisma migrate deploy --config prisma7.config.ts
+
+      - name: Seed reference data
+        run: pnpm exec tsx prisma/seed.ts
 
       - name: Lint
         run: pnpm lint
