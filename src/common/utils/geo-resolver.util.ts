@@ -1,18 +1,126 @@
 import {
   City,
   Country,
+  State,
 } from 'country-state-city';
 
 import {
   parsePhoneNumberFromString,
 } from 'libphonenumber-js';
 
+export type GeoContinentCode =
+  | 'Africa'
+  | 'Europe'
+  | 'Americas'
+  | 'Asia'
+  | 'Oceania';
+
 export interface ResolvedGeoLocation {
   latitude: number;
   longitude: number;
   city: string | null;
+  stateCode?: string | null;
+  stateName?: string | null;
   country: string;
   iso2Code: string;
+  continent: GeoContinentCode;
+}
+
+const EUROPE_ISO2 = new Set([
+  'AD', 'AL', 'AT', 'AX', 'BA', 'BE', 'BG', 'BY', 'CH', 'CZ', 'DE', 'DK',
+  'EE', 'ES', 'FI', 'FO', 'FR', 'GB', 'GG', 'GI', 'GR', 'HR', 'HU', 'IE',
+  'IM', 'IS', 'IT', 'JE', 'LI', 'LT', 'LU', 'LV', 'MC', 'MD', 'ME', 'MK',
+  'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'RS', 'RU', 'SE', 'SI', 'SJ', 'SK',
+  'SM', 'UA', 'VA', 'XK',
+]);
+
+const AFRICA_ISO2 = new Set([
+  'AO', 'BF', 'BI', 'BJ', 'BW', 'CD', 'CF', 'CG', 'CI', 'CM', 'CV', 'DJ',
+  'DZ', 'EG', 'EH', 'ER', 'ET', 'GA', 'GH', 'GM', 'GN', 'GQ', 'GW', 'KE',
+  'KM', 'LR', 'LS', 'LY', 'MA', 'MG', 'ML', 'MR', 'MU', 'MW', 'MZ', 'NA',
+  'NE', 'NG', 'RE', 'RW', 'SC', 'SD', 'SH', 'SL', 'SN', 'SO', 'SS', 'ST',
+  'SZ', 'TD', 'TG', 'TN', 'TZ', 'UG', 'YT', 'ZA', 'ZM', 'ZW',
+]);
+
+const AMERICAS_ISO2 = new Set([
+  'AG', 'AI', 'AR', 'AW', 'BB', 'BL', 'BM', 'BO', 'BQ', 'BR', 'BS', 'BZ',
+  'CA', 'CL', 'CO', 'CR', 'CU', 'CW', 'DM', 'DO', 'EC', 'FK', 'GD', 'GF',
+  'GL', 'GP', 'GT', 'GY', 'HN', 'HT', 'JM', 'KN', 'KY', 'LC', 'MF', 'MQ',
+  'MS', 'MX', 'NI', 'PA', 'PE', 'PM', 'PR', 'PY', 'SR', 'SV', 'SX', 'TC',
+  'TT', 'US', 'UY', 'VC', 'VE', 'VG', 'VI',
+]);
+
+const OCEANIA_ISO2 = new Set([
+  'AS', 'AU', 'CK', 'FJ', 'FM', 'GU', 'KI', 'MH', 'MP', 'NC', 'NF', 'NR',
+  'NU', 'NZ', 'PF', 'PG', 'PN', 'PW', 'SB', 'TK', 'TO', 'TV', 'UM', 'VU',
+  'WF', 'WS',
+]);
+
+export function resolveContinentFromIso2(
+  iso2Code?: string | null,
+  lat?: number | null,
+  lon?: number | null,
+): GeoContinentCode {
+  const code = iso2Code?.trim().toUpperCase();
+  if (code) {
+    if (AFRICA_ISO2.has(code)) return 'Africa';
+    if (EUROPE_ISO2.has(code)) return 'Europe';
+    if (AMERICAS_ISO2.has(code)) return 'Americas';
+    if (OCEANIA_ISO2.has(code)) return 'Oceania';
+  }
+  if (typeof lon === 'number' && Number.isFinite(lon)) {
+    if (lon < -30) return 'Americas';
+    if (typeof lat === 'number' && Number.isFinite(lat)) {
+      if (lat < -10 && lon > 110) return 'Oceania';
+      if (lat > 35 && lon >= -25 && lon <= 45) return 'Europe';
+      if (lat <= 35 && lon >= -25 && lon <= 52) return 'Africa';
+    }
+  }
+  return 'Asia';
+}
+
+export function extractDistrictLabel(params: {
+  postalCode?: string | null | undefined;
+  address?: string | null | undefined;
+  city?: string | null | undefined;
+}): string | null {
+  const postal = params.postalCode?.trim() || '';
+  const rawAddress = params.address?.trim() || '';
+  const cityNorm = params.city ? normalizeGeoToken(params.city) : '';
+
+  if (rawAddress) {
+    const parts = rawAddress
+      .split(/[,;\n/|]+/)
+      .map((segment) => segment.trim())
+      .filter((segment) => segment.length >= 2);
+
+    const candidate = parts.find((segment) => {
+      const segNorm = normalizeGeoToken(segment);
+      if (cityNorm && segNorm === cityNorm) return false;
+      if (/^\d{1,5}\s*(rue|avenue|av|bd|boulevard|street|st|road|rd|allee|impasse|place|square|chem|chemin)/i.test(segment)) {
+        return false;
+      }
+      return (
+        /(quartier|arrondissement|arr\.?|secteur|district|borough|zone|commune|cedex|\d+(?:e|er|eme|ème))/i.test(
+          segment,
+        ) || (parts.length >= 2 && segment !== parts[0])
+      );
+    });
+
+    if (candidate) {
+      const cleaned = candidate.replace(/\s+/g, ' ').slice(0, 60);
+      if (postal && !cleaned.includes(postal)) {
+        return `${postal} · ${cleaned}`;
+      }
+      return cleaned;
+    }
+  }
+
+  if (postal) {
+    return `Secteur ${postal}`;
+  }
+
+  return null;
 }
 
 function normalizeGeoToken(value: string): string {
@@ -129,6 +237,13 @@ export function resolveGeoFromCityAndCountry(params: {
   }
 
   const countryFr = getFrenchCountryLabel(iso2, countryRecord.name);
+  const countryLat = Number(countryRecord.latitude);
+  const countryLon = Number(countryRecord.longitude);
+  const continent = resolveContinentFromIso2(
+    iso2,
+    Number.isFinite(countryLat) ? countryLat : null,
+    Number.isFinite(countryLon) ? countryLon : null,
+  );
 
   if (params.city && params.city.trim()) {
     const targetCityNorm = normalizeGeoToken(params.city);
@@ -148,26 +263,33 @@ export function resolveGeoFromCityAndCountry(params: {
       const lat = Number(exactCity.latitude);
       const lon = Number(exactCity.longitude);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        const matchedState = exactCity.stateCode
+          ? State.getStateByCodeAndCountry(exactCity.stateCode, iso2)
+          : undefined;
         return {
           latitude: lat,
           longitude: lon,
           city: params.city.trim(),
+          stateCode: exactCity.stateCode ?? null,
+          stateName: matchedState?.name ?? null,
           country: countryFr,
           iso2Code: iso2,
+          continent,
         };
       }
     }
   }
 
-  const countryLat = Number(countryRecord.latitude);
-  const countryLon = Number(countryRecord.longitude);
   if (Number.isFinite(countryLat) && Number.isFinite(countryLon)) {
     return {
       latitude: countryLat,
       longitude: countryLon,
       city: params.city?.trim() || null,
+      stateCode: null,
+      stateName: null,
       country: countryFr,
       iso2Code: iso2,
+      continent,
     };
   }
 

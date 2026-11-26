@@ -69,6 +69,25 @@ const POLICIES: Record<string, RoutePolicy> = {
     },
   },
 
+  forgotPassword: {
+    ip: {
+      limit: 10,
+      windowSeconds: 15 * 60,
+    },
+    identity: {
+      field: 'email',
+      limit: 1,
+      windowSeconds: 60,
+    },
+  },
+
+  resetPassword: {
+    ip: {
+      limit: 15,
+      windowSeconds: 15 * 60,
+    },
+  },
+
   refresh: {
     ip: {
       limit: 30,

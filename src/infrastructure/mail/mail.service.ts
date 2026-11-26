@@ -7,6 +7,7 @@ import {
   buildConsularIdentityEmail,
   buildNotificationEmail,
   buildOtpEmail,
+  buildPasswordResetEmail,
   buildVerificationEmail,
 } from './templates/mail-templates.js';
 
@@ -14,6 +15,13 @@ export interface SendVerificationEmailOptions {
   to: string;
   firstName?: string | null;
   token: string;
+}
+
+export interface SendPasswordResetEmailOptions {
+  to: string;
+  firstName?: string | null;
+  token: string;
+  expiresMinutes?: number;
 }
 
 export interface SendNotificationEmailOptions {
@@ -169,6 +177,32 @@ export class MailService implements OnModuleDestroy {
     this.logger.log(`Verification email sent to ${options.to}`);
   }
 
+  async sendPasswordResetEmail(
+    options: SendPasswordResetEmailOptions,
+  ): Promise<void> {
+    const resetUrl = this.resolveFrontendUrl('/auth/reset-password');
+    if (!resetUrl) {
+      throw new Error(
+        'FRONTEND_URL must be configured to send password reset emails.',
+      );
+    }
+    const url = new URL(resetUrl);
+    url.searchParams.set('token', options.token);
+
+    const rendered = buildPasswordResetEmail({
+      firstName: options.firstName,
+      resetLink: url.toString(),
+      expiresMinutes: options.expiresMinutes ?? 30,
+    });
+
+    await this.sendMailWithRetry({
+      to: options.to,
+      ...rendered,
+    });
+
+    this.logger.log(`Password reset email sent to ${options.to}`);
+  }
+
   async sendOtpEmail(options: SendOtpEmailOptions): Promise<void> {
     const rendered = buildOtpEmail({
       firstName: options.firstName,
@@ -238,6 +272,20 @@ export class MailService implements OnModuleDestroy {
       } catch (error) {
         this.logger.error(
           `Failed to send verification email to ${options.to}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    });
+  }
+
+  enqueuePasswordResetEmail(options: SendPasswordResetEmailOptions): void {
+    this.enqueueJob(async () => {
+      try {
+        await this.sendPasswordResetEmail(options);
+      } catch (error) {
+        this.logger.error(
+          `Failed to send password reset email to ${options.to}: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );

@@ -305,6 +305,84 @@ export function buildVerificationEmail(params: {
   };
 }
 
+export function buildPasswordResetEmail(params: {
+  firstName?: string | null;
+  resetLink: string;
+  expiresMinutes?: number;
+}): RenderedEmailContent {
+  const expiresMinutes = params.expiresMinutes ?? 30;
+  const cleanName = params.firstName?.trim();
+  const textGreeting = cleanName ? `Bonjour ${cleanName},` : 'Bonjour,';
+  const htmlGreeting = escapeHtml(textGreeting);
+  const safeLink = escapeHtml(params.resetLink);
+
+  const bodyHtml = `
+    <h1 style="margin: 0 0 20px; font-size: 22px; line-height: 1.3; color: #111827;">
+      Réinitialisation de votre mot de passe
+    </h1>
+    <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.7; color: #374151;">
+      ${htmlGreeting}
+    </p>
+    <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.7; color: #374151;">
+      Nous avons reçu une demande de réinitialisation du mot de passe de votre compte
+      <strong>MINREX Diaspora (PNMD-CMR)</strong>.
+    </p>
+    <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.7; color: #374151;">
+      Cliquez sur le bouton ci-dessous pour définir un nouveau mot de passe sécurisé :
+    </p>
+    ${renderActionButton(params.resetLink, 'Réinitialiser mon mot de passe')}
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="margin-bottom: 24px; background-color: #fffbeb; border-left: 4px solid #d97706; border-radius: 6px;"
+    >
+      <tr>
+        <td style="padding: 14px 16px; font-size: 14px; line-height: 1.6; color: #4b5563;">
+          Ce lien à usage unique expire dans <strong>${expiresMinutes} minutes</strong>.
+          Pour votre sécurité, toutes vos sessions actives seront déconnectées après la modification.
+        </td>
+      </tr>
+    </table>
+    <p style="margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: #6b7280;">
+      Si le bouton ne fonctionne pas, copiez et collez le lien suivant dans votre navigateur :
+    </p>
+    <p style="margin: 0; padding: 12px; background-color: #f3f4f6; border-radius: 6px; font-size: 12px; line-height: 1.6; color: #4b5563; word-break: break-all;">
+      ${safeLink}
+    </p>
+  `;
+
+  return {
+    subject: 'Réinitialisation de votre mot de passe – MINREX',
+    text: [
+      textGreeting,
+      '',
+      'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte MINREX Diaspora (PNMD-CMR).',
+      '',
+      'Pour choisir un nouveau mot de passe, ouvrez ce lien :',
+      params.resetLink,
+      '',
+      `Ce lien à usage unique est valable pendant ${expiresMinutes} minutes.`,
+      '',
+      "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail : votre mot de passe actuel reste inchangé.",
+      '',
+      'MINREX — Ministère des Relations Extérieures · République du Cameroun',
+    ].join('\n'),
+    html: renderMinrexEmailLayout({
+      preheader: `Réinitialisez votre mot de passe MINREX Diaspora (lien valable ${expiresMinutes} minutes).`,
+      pageTitle: 'Réinitialisation du mot de passe MINREX',
+      badgeText: 'Sécurité du compte',
+      badgeBg: '#fef3c7',
+      badgeColor: '#92400e',
+      bodyHtml,
+      securityNote:
+        "Si vous n'avez pas demandé cette réinitialisation, vous pouvez ignorer cet e-mail en toute sécurité : aucun changement n'a été apporté à votre compte.",
+    }),
+  };
+}
+
 export function buildNotificationEmail(params: {
   recipientName?: string | null;
   subject: string;

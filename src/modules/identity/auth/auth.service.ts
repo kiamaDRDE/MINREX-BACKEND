@@ -50,9 +50,11 @@ import { ConsularChallengeDto } from './dto/consular-challenge.dto.js';
 import { ConsularVerifyDto } from './dto/consular-verify.dto.js';
 import { DevActivateDto } from './dto/dev-activate.dto.js';
 import { DevGrantAdminDto } from './dto/dev-grant-admin.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { RequestOtpDto } from './dto/request-otp.dto.js';
 import { ResendVerificationDto } from './dto/resend-verification.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
@@ -694,6 +696,234 @@ export class AuthService {
     });
 
     return genericResponse;
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | FORGOT PASSWORD (REQUEST RESET LINK)
+  |--------------------------------------------------------------------------
+  */
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    /*
+     * Generic response prevents account enumeration.
+     */
+    const genericResponse = {
+      sent: true,
+      expiresInMinutes: 30,
+      message:
+        'Si un compte actif correspond à cette adresse e-mail, un lien de réinitialisation vient d’être envoyé.',
+    };
+
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email,
+      },
+      select: {
+        id: true,
+        email: true,
+        status: true,
+        emailVerifiedAt: true,
+        profile: {
+          select: {
+            firstName: true,
+          },
+        },
+      },
+    });
+
+    /*
+     * Do not reveal whether the email exists, is verified, or is active.
+     */
+    if (
+      !user ||
+      !user.emailVerifiedAt ||
+      user.status !== UserStatus.ACTIVE
+    ) {
+      return genericResponse;
+    }
+
+    const rawResetToken = randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(rawResetToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+
+    await this.prisma.$transaction([
+      this.prisma.verificationToken.updateMany({
+        where: {
+          userId: user.id,
+          type: VerificationTokenType.PASSWORD_RESET,
+          consumedAt: null,
+        },
+        data: {
+          consumedAt: now,
+        },
+      }),
+      this.prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          type: VerificationTokenType.PASSWORD_RESET,
+          tokenHash,
+          expiresAt,
+        },
+      }),
+    ]);
+
+    this.mailService.enqueuePasswordResetEmail({
+      to: user.email,
+      firstName: user.profile?.firstName ?? null,
+      token: rawResetToken,
+      expiresMinutes: 30,
+    });
+
+    return genericResponse;
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | RESET PASSWORD (CONSUME TOKEN + REVOKE SESSIONS)
+  |--------------------------------------------------------------------------
+  */
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const tokenHash = this.hashToken(dto.token.trim());
+    const now = new Date();
+
+    const resetToken = await this.prisma.verificationToken.findFirst({
+      where: {
+        tokenHash,
+        type: VerificationTokenType.PASSWORD_RESET,
+        consumedAt: null,
+        expiresAt: {
+          gt: now,
+        },
+      },
+      select: {
+        id: true,
+        userId: true,
+        user: {
+          select: {
+            id: true,
+            status: true,
+            emailVerifiedAt: true,
+            profile: {
+              select: {
+                preferredLanguage: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (
+      !resetToken ||
+      !resetToken.user.emailVerifiedAt ||
+      resetToken.user.status !== UserStatus.ACTIVE
+    ) {
+      throw new BadRequestException(
+        'Ce lien de réinitialisation est invalide ou a expiré.',
+      );
+    }
+
+    const newPasswordHash = await argon2.hash(dto.newPassword, {
+      type: argon2.argon2id,
+    });
+
+    const userLocale =
+      normalizeLocale(resetToken.user.profile?.preferredLanguage) ?? undefined;
+
+    const notifTitle =
+      this.i18n?.t('security.passwordChangedTitle', undefined, userLocale) ??
+      'Mot de passe réinitialisé';
+    const notifContent =
+      this.i18n?.t('security.passwordChangedMessage', undefined, userLocale) ??
+      'Votre mot de passe MINREX a été réinitialisé avec succès et vos sessions précédentes ont été déconnectées.';
+
+    await this.prisma.$transaction(async (tx) => {
+      const txNow = new Date();
+
+      const consumed = await tx.verificationToken.updateMany({
+        where: {
+          id: resetToken.id,
+          consumedAt: null,
+          expiresAt: {
+            gt: txNow,
+          },
+        },
+        data: {
+          consumedAt: txNow,
+        },
+      });
+
+      if (consumed.count !== 1) {
+        throw new BadRequestException(
+          'Ce lien de réinitialisation est invalide ou a expiré.',
+        );
+      }
+
+      const updatedUser = await tx.user.updateMany({
+        where: {
+          id: resetToken.userId,
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: {
+            not: null,
+          },
+        },
+        data: {
+          passwordHash: newPasswordHash,
+        },
+      });
+
+      if (updatedUser.count !== 1) {
+        throw new BadRequestException(
+          'La réinitialisation du mot de passe ne peut pas être effectuée pour ce compte.',
+        );
+      }
+
+      await tx.verificationToken.updateMany({
+        where: {
+          userId: resetToken.userId,
+          type: VerificationTokenType.PASSWORD_RESET,
+          consumedAt: null,
+        },
+        data: {
+          consumedAt: txNow,
+        },
+      });
+
+      await tx.authSession.updateMany({
+        where: {
+          userId: resetToken.userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: txNow,
+        },
+      });
+
+      await tx.notification.create({
+        data: {
+          recipientId: resetToken.userId,
+          type: NotificationType.SYSTEM_SECURITY,
+          priority: NotificationPriority.HIGH,
+          channels: [NotificationChannel.IN_APP],
+          status: NotificationStatus.UNREAD,
+          title: notifTitle,
+          content: notifContent,
+        },
+      });
+    });
+
+    this.logger.log(`Password reset completed for user ${resetToken.userId}.`);
+
+    return {
+      reset: true,
+      message:
+        'Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.',
+    };
   }
 
   async login(

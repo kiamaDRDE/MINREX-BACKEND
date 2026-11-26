@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -355,6 +356,23 @@ export class NetworkController {
       serviceId,
       dto,
     );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | GEOSPATIAL OVERVIEW (WORLD MAP / DIASPORA SIG)
+  |--------------------------------------------------------------------------
+  */
+
+  @Get('geo-overview')
+  @RequirePermissions(PERMISSIONS.NETWORK.POSTS_READ)
+  @ApiOperation({
+    summary:
+      'Aggregated diplomatic network, consular coverage, diaspora presence & alerts by continent, country, state, city and district',
+  })
+  @ApiOkResponse()
+  getGeoOverview(@Query('refresh') refresh?: string) {
+    return this.networkService.getGeoOverview(refresh === 'true');
   }
 
   /*

@@ -48,6 +48,10 @@ import {
 } from './dto/dev-grant-admin.dto.js';
 
 import {
+  ForgotPasswordDto,
+} from './dto/forgot-password.dto.js';
+
+import {
   LoginDto,
 } from './dto/login.dto.js';
 
@@ -78,6 +82,10 @@ import {
 import {
   ResendVerificationDto,
 } from './dto/resend-verification.dto.js';
+
+import {
+  ResetPasswordDto,
+} from './dto/reset-password.dto.js';
 
 import {
   VerifyEmailDto,
@@ -256,6 +264,51 @@ export class AuthController {
     return this.authService.verifyEmail(
       dto,
     );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | FORGOT PASSWORD
+  |--------------------------------------------------------------------------
+  */
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Request a password reset link by email',
+  })
+  @ApiOkResponse({
+    description:
+      'If an active account matches the supplied email, a password reset link has been sent.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid email address.',
+  })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto);
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | RESET PASSWORD
+  |--------------------------------------------------------------------------
+  */
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Reset account password using a valid one-time token',
+  })
+  @ApiOkResponse({
+    description:
+      'Password reset successfully and all previous sessions revoked.',
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Reset token is invalid or expired, or the new password does not meet security policy.',
+  })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
   }
 
   /*
