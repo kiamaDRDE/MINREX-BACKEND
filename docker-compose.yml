@@ -51,6 +51,31 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    container_name: minrex-libretranslate
+    profiles: ["translation"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    ports:
+      - "127.0.0.1:${LIBRETRANSLATE_PORT:-5050}:5000"
+    environment:
+      LT_LOAD_ONLY: "fr,en"
+      LT_THREADS: "2"
+      LT_DISABLE_WEB_UI: "true"
+      LT_UPDATE_MODELS: "false"
+      LT_CHAR_LIMIT: "10000"
+    volumes:
+      - minrex_lt_models:/home/libretranslate/.local/share/argos-translate
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/languages', timeout=3)\""]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
 volumes:
   minrex_postgres_data:
   minrex_redis_data:
+  minrex_lt_models:

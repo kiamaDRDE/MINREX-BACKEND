@@ -77,4 +77,34 @@ export const envValidationSchema = Joi.object({
   GEMINI_API_KEY: Joi.string().allow('').optional(),
   AI_MODEL: Joi.string().allow('').optional(),
   AI_REQUEST_TIMEOUT_MS: Joi.number().integer().positive().optional(),
+
+  DYNAMIC_TRANSLATION_ENABLED: Joi.boolean()
+    .truthy('true')
+    .falsy('false')
+    .default(false),
+  LIBRETRANSLATE_URL: Joi.string().uri().allow('').optional(),
+  LIBRETRANSLATE_API_KEY: Joi.string().allow('').optional(),
+  LIBRETRANSLATE_TIMEOUT_MS: Joi.number()
+    .integer()
+    .min(500)
+    .max(10000)
+    .default(2500),
+  TRANSLATION_REDIS_TTL_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .default(2592000),
+  TRANSLATION_EPHEMERAL_TTL_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .default(604800),
+  TRANSLATION_MAX_CONCURRENCY: Joi.number()
+    .integer()
+    .min(1)
+    .max(16)
+    .default(4),
+  TRANSLATION_MAX_SYNC_MISSES: Joi.number()
+    .integer()
+    .min(1)
+    .max(100)
+    .default(20),
 });

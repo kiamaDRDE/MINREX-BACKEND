@@ -8,6 +8,9 @@ import {
   PrismaService,
 } from '../../../infrastructure/database/prisma.service.js';
 import {
+  DynamicTranslationService,
+} from '../../../infrastructure/i18n/dynamic-translation.service.js';
+import {
   I18nService,
 } from '../../../infrastructure/i18n/i18n.service.js';
 
@@ -22,6 +25,8 @@ export class AuthorizationService {
       PrismaService,
     @Optional()
     private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -462,6 +467,44 @@ export class AuthorizationService {
       }
     }
 
+    const customTexts = new Set<string>();
+    if (this.dynamicTranslation) {
+      for (const assignment of assignments) {
+        if (!this.i18n?.hasRoleTranslation(assignment.role.code)) {
+          if (assignment.role.name) customTexts.add(assignment.role.name);
+        }
+        if (
+          assignment.role.description &&
+          !this.i18n?.hasRoleDescriptionTranslation(assignment.role.code)
+        ) {
+          customTexts.add(assignment.role.description);
+        }
+        for (const { permission } of assignment.role.permissions) {
+          if (!this.i18n?.hasPermissionTranslation(permission.code)) {
+            if (permission.name) customTexts.add(permission.name);
+          }
+          if (
+            permission.description &&
+            !this.i18n?.hasPermissionDescriptionTranslation(permission.code)
+          ) {
+            customTexts.add(permission.description);
+          }
+        }
+      }
+    }
+
+    const customList = Array.from(customTexts);
+    const translatedCustomList =
+      customList.length > 0 && this.dynamicTranslation
+        ? await this.dynamicTranslation.translateBatch(customList, {
+            scope: 'SHARED',
+          })
+        : customList;
+    const customMap = new Map<string, string>();
+    customList.forEach((src, idx) => {
+      customMap.set(src, translatedCustomList[idx] ?? src);
+    });
+
     return {
       permissions:
         Array.from(
@@ -493,20 +536,24 @@ export class AuthorizationService {
               code:
                 assignment.role.code,
 
-              name:
-                this.i18n
-                  ? this.i18n.translateRoleName(
-                      assignment.role.code,
-                      assignment.role.name,
-                    )
-                  : assignment.role.name,
+              name: this.i18n?.hasRoleTranslation(assignment.role.code)
+                ? this.i18n.translateRoleName(
+                    assignment.role.code,
+                    assignment.role.name,
+                  )
+                : (customMap.get(assignment.role.name) ??
+                  assignment.role.name),
 
-              description:
-                this.i18n
-                  ? this.i18n.translateRoleDescription(
-                      assignment.role.code,
-                      assignment.role.description,
-                    )
+              description: this.i18n?.hasRoleDescriptionTranslation(
+                assignment.role.code,
+              )
+                ? this.i18n.translateRoleDescription(
+                    assignment.role.code,
+                    assignment.role.description,
+                  )
+                : assignment.role.description
+                  ? (customMap.get(assignment.role.description) ??
+                    assignment.role.description)
                   : assignment.role.description,
 
               scope:
@@ -528,18 +575,23 @@ export class AuthorizationService {
                   permission,
                 }) => ({
                   ...permission,
-                  name: this.i18n
+                  name: this.i18n?.hasPermissionTranslation(permission.code)
                     ? this.i18n.translatePermissionName(
                         permission.code,
                         permission.name,
                       )
-                    : permission.name,
-                  description: this.i18n
+                    : (customMap.get(permission.name) ?? permission.name),
+                  description: this.i18n?.hasPermissionDescriptionTranslation(
+                    permission.code,
+                  )
                     ? this.i18n.translatePermissionDescription(
                         permission.code,
                         permission.description,
                       )
-                    : permission.description,
+                    : permission.description
+                      ? (customMap.get(permission.description) ??
+                        permission.description)
+                      : permission.description,
                 }),
               ),
           }),

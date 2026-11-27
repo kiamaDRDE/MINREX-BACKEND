@@ -182,3 +182,8 @@ export type Publication = Prisma.PublicationModel
  * 
  */
 export type PublicationReviewHistory = Prisma.PublicationReviewHistoryModel
+/**
+ * Model TranslationCache
+ * 
+ */
+export type TranslationCache = Prisma.TranslationCacheModel

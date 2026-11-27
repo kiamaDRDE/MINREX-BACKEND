@@ -16,6 +16,9 @@ import {
   PrismaService,
 } from '../../../infrastructure/database/prisma.service.js';
 import {
+  DynamicTranslationService,
+} from '../../../infrastructure/i18n/dynamic-translation.service.js';
+import {
   I18nService,
 } from '../../../infrastructure/i18n/i18n.service.js';
 
@@ -40,6 +43,8 @@ export class AccessService {
       NotificationEventBusService,
     @Optional()
     private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -112,60 +117,67 @@ export class AccessService {
         },
       });
 
-    return {
-      items:
-        roles.map(
-          (role) => ({
-            id:
-              role.id,
+    const mappedRoles = roles.map((role) => ({
+      id: role.id,
+      code: role.code,
+      name: this.i18n
+        ? this.i18n.translateRoleName(role.code, role.name)
+        : role.name,
+      description: this.i18n
+        ? this.i18n.translateRoleDescription(role.code, role.description)
+        : role.description,
+      scope: role.scope,
+      isSystem: role.isSystem,
+      isActive: role.isActive,
+      permissions: role.permissions.map(({ permission }) => ({
+        ...permission,
+        name: this.i18n
+          ? this.i18n.translatePermissionName(permission.code, permission.name)
+          : permission.name,
+        description: this.i18n
+          ? this.i18n.translatePermissionDescription(
+              permission.code,
+              permission.description,
+            )
+          : permission.description,
+      })),
+    }));
 
-            code:
-              role.code,
-
-            name:
-              this.i18n
-                ? this.i18n.translateRoleName(role.code, role.name)
-                : role.name,
-
-            description:
-              this.i18n
-                ? this.i18n.translateRoleDescription(
-                    role.code,
-                    role.description,
-                  )
-                : role.description,
-
-            scope:
-              role.scope,
-
-            isSystem:
-              role.isSystem,
-
-            isActive:
-              role.isActive,
-
-            permissions:
-              role.permissions.map(
-                ({
-                  permission,
-                }) => ({
-                  ...permission,
-                  name: this.i18n
-                    ? this.i18n.translatePermissionName(
-                        permission.code,
-                        permission.name,
-                      )
-                    : permission.name,
-                  description: this.i18n
-                    ? this.i18n.translatePermissionDescription(
-                        permission.code,
-                        permission.description,
-                      )
-                    : permission.description,
-                }),
-              ),
+    // Fallback dynamique uniquement pour les rôles personnalisés absents du dictionnaire statique
+    if (this.dynamicTranslation && this.i18n) {
+      const customRoles = mappedRoles.filter(
+        (role) =>
+          !this.i18n!.hasRoleTranslation(role.code) ||
+          (role.description &&
+            !this.i18n!.hasRoleDescriptionTranslation(role.code)),
+      );
+      if (customRoles.length > 0) {
+        const translatedCustom = await this.dynamicTranslation.translateObjects(
+          customRoles,
+          ['name', 'description'],
+          { scope: 'SHARED' },
+        );
+        const byId = new Map(translatedCustom.map((r) => [r.id, r]));
+        return {
+          items: mappedRoles.map((role) => {
+            const tr = byId.get(role.id);
+            if (!tr) return role;
+            return {
+              ...role,
+              name: this.i18n!.hasRoleTranslation(role.code)
+                ? role.name
+                : tr.name,
+              description: this.i18n!.hasRoleDescriptionTranslation(role.code)
+                ? role.description
+                : tr.description,
+            };
           }),
-        ),
+        };
+      }
+    }
+
+    return {
+      items: mappedRoles,
     };
   }
 
@@ -198,19 +210,55 @@ export class AccessService {
         },
       });
 
+    const mappedPermissions = permissions.map((permission) => ({
+      ...permission,
+      name: this.i18n
+        ? this.i18n.translatePermissionName(permission.code, permission.name)
+        : permission.name,
+      description: this.i18n
+        ? this.i18n.translatePermissionDescription(
+            permission.code,
+            permission.description,
+          )
+        : permission.description,
+    }));
+
+    if (this.dynamicTranslation && this.i18n) {
+      const customPerms = mappedPermissions.filter(
+        (perm) =>
+          !this.i18n!.hasPermissionTranslation(perm.code) ||
+          (perm.description &&
+            !this.i18n!.hasPermissionDescriptionTranslation(perm.code)),
+      );
+      if (customPerms.length > 0) {
+        const translatedCustom = await this.dynamicTranslation.translateObjects(
+          customPerms,
+          ['name', 'description'],
+          { scope: 'SHARED' },
+        );
+        const byId = new Map(translatedCustom.map((p) => [p.id, p]));
+        return {
+          items: mappedPermissions.map((perm) => {
+            const tr = byId.get(perm.id);
+            if (!tr) return perm;
+            return {
+              ...perm,
+              name: this.i18n!.hasPermissionTranslation(perm.code)
+                ? perm.name
+                : tr.name,
+              description: this.i18n!.hasPermissionDescriptionTranslation(
+                perm.code,
+              )
+                ? perm.description
+                : tr.description,
+            };
+          }),
+        };
+      }
+    }
+
     return {
-      items: permissions.map((permission) => ({
-        ...permission,
-        name: this.i18n
-          ? this.i18n.translatePermissionName(permission.code, permission.name)
-          : permission.name,
-        description: this.i18n
-          ? this.i18n.translatePermissionDescription(
-              permission.code,
-              permission.description,
-            )
-          : permission.description,
-      })),
+      items: mappedPermissions,
     };
   }
 

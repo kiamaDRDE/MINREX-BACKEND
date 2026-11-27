@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { randomUUID } from 'node:crypto';
@@ -15,6 +16,8 @@ import {
 } from '../../generated/prisma/enums.js';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
+import { I18nService } from '../../infrastructure/i18n/i18n.service.js';
 
 import { NotificationEventBusService } from '../notifications/services/notification-event-bus.service.js';
 
@@ -66,6 +69,9 @@ export class AssistanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationEventBusService,
+    @Optional() private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -385,7 +391,30 @@ export class AssistanceService {
       },
     });
 
-    return { items };
+    const translatedItems = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          items,
+          ['subject', 'description', 'escalationReason', 'resolutionSummary'],
+          { scope: 'EPHEMERAL' },
+        )
+      : items;
+
+    const localizedItems = translatedItems.map((item) => ({
+      ...item,
+      country: item.country
+        ? {
+            ...item.country,
+            name: this.i18n
+              ? this.i18n.translateCountryName(
+                  item.country.iso2Code,
+                  item.country.name,
+                )
+              : item.country.name,
+          }
+        : item.country,
+    }));
+
+    return { items: localizedItems };
   }
 
   /*
@@ -429,7 +458,40 @@ export class AssistanceService {
       throw new NotFoundException('Assistance case not found.');
     }
 
-    return { case: assistanceCase };
+    const [translatedCase] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [assistanceCase],
+          ['subject', 'description', 'escalationReason', 'resolutionSummary'],
+          { scope: 'EPHEMERAL' },
+        )
+      : [assistanceCase];
+
+    const localizedHistory = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          assistanceCase.history,
+          ['comment'],
+          { scope: 'EPHEMERAL' },
+        )
+      : assistanceCase.history;
+
+    const resolved = translatedCase ?? assistanceCase;
+    return {
+      case: {
+        ...resolved,
+        country: resolved.country
+          ? {
+              ...resolved.country,
+              name: this.i18n
+                ? this.i18n.translateCountryName(
+                    resolved.country.iso2Code,
+                    resolved.country.name,
+                  )
+                : resolved.country.name,
+            }
+          : resolved.country,
+        history: localizedHistory,
+      },
+    };
   }
 
   private generateReference() {

@@ -83,7 +83,8 @@ export const ModelName = {
   Notification: 'Notification',
   NotificationPreference: 'NotificationPreference',
   Publication: 'Publication',
-  PublicationReviewHistory: 'PublicationReviewHistory'
+  PublicationReviewHistory: 'PublicationReviewHistory',
+  TranslationCache: 'TranslationCache'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -699,6 +700,22 @@ export const PublicationReviewHistoryScalarFieldEnum = {
 } as const
 
 export type PublicationReviewHistoryScalarFieldEnum = (typeof PublicationReviewHistoryScalarFieldEnum)[keyof typeof PublicationReviewHistoryScalarFieldEnum]
+
+
+export const TranslationCacheScalarFieldEnum = {
+  id: 'id',
+  sourceHash: 'sourceHash',
+  sourceLang: 'sourceLang',
+  targetLang: 'targetLang',
+  sourceText: 'sourceText',
+  translatedText: 'translatedText',
+  provider: 'provider',
+  hitCount: 'hitCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TranslationCacheScalarFieldEnum = (typeof TranslationCacheScalarFieldEnum)[keyof typeof TranslationCacheScalarFieldEnum]
 
 
 export const SortOrder = {

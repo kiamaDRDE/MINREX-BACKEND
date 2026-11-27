@@ -260,7 +260,7 @@ export class NotificationEventBusService {
         this.mailService.enqueueNotificationEmail({
           to: target.email,
           recipientName: target.recipientName,
-          subject: `[MINREX] ${payload.title}`,
+          subject: `[MINREX Diaspora] ${payload.title}`,
           title: payload.title,
           content: payload.message,
           priority: payload.priority ?? 'NORMAL',

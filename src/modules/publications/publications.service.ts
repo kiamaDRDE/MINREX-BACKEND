@@ -3,8 +3,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
 import { NotificationEventBusService } from '../notifications/services/notification-event-bus.service.js';
 import { CreatePublicationDto } from './dto/create-publication.dto.js';
 import { QueryPublicationsDto } from './dto/query-publications.dto.js';
@@ -32,6 +34,8 @@ export class PublicationsService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationEventBusService,
     private readonly authorizationService: AuthorizationService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /**
@@ -254,8 +258,16 @@ export class PublicationsService {
       }),
     ]);
 
+    const localizedItems = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          items,
+          ['title', 'summary', 'tags'],
+          { scope: 'SHARED' },
+        )
+      : items;
+
     return {
-      items,
+      items: localizedItems,
       meta: {
         total,
         page,
@@ -391,8 +403,16 @@ export class PublicationsService {
       });
     }
   
+    const [localizedPublication] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [publication],
+          ['title', 'summary', 'content', 'tags'],
+          { scope: 'SHARED' },
+        )
+      : [publication];
+
     return {
-      ...publication,
+      ...(localizedPublication ?? publication),
       reviews,
     };
   }
@@ -934,6 +954,15 @@ export class PublicationsService {
 
       return res;
     });
+
+    if (isApproved) {
+      this.dynamicTranslation?.warmupTexts([
+        publication.title,
+        publication.summary,
+        publication.content,
+        ...publication.tags,
+      ]);
+    }
 
     return updated;
   }

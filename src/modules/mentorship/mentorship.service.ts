@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import {
@@ -16,6 +17,9 @@ import {
 import {
   PrismaService,
 } from '../../infrastructure/database/prisma.service.js';
+import {
+  DynamicTranslationService,
+} from '../../infrastructure/i18n/dynamic-translation.service.js';
 
 import {
   CreateMentorshipRequestDto,
@@ -47,6 +51,8 @@ export class MentorshipService {
     private readonly prisma: PrismaService,
     private readonly notifications:
       NotificationEventBusService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -141,7 +147,7 @@ export class MentorshipService {
   async findMyRequests(
     userId: string,
   ) {
-    return this.prisma.mentorshipRequest.findMany({
+    const items = await this.prisma.mentorshipRequest.findMany({
       where: {
         requesterId:
           userId,
@@ -213,6 +219,12 @@ export class MentorshipService {
         },
       },
     });
+
+    return this.dynamicTranslation
+      ? this.dynamicTranslation.translateObjects(items, ['topic', 'objectives'], {
+          scope: 'EPHEMERAL',
+        })
+      : items;
   }
 
   /*

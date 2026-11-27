@@ -1506,3 +1506,30 @@ model PublicationReviewHistory {
   @@index([createdAt])
   @@map("publication_review_history")
 }
+
+/**
+ * |--------------------------------------------------------------------------
+ * | SOVEREIGN DYNAMIC TRANSLATION CACHE (L2 PERSISTENT)
+ * |--------------------------------------------------------------------------
+ */
+
+model TranslationCache {
+  id String @id @default(uuid()) @db.Uuid
+
+  sourceHash String @map("source_hash") @db.VarChar(64)
+  sourceLang String @map("source_lang") @db.VarChar(10)
+  targetLang String @map("target_lang") @db.VarChar(10)
+
+  sourceText     String @map("source_text") @db.Text
+  translatedText String @map("translated_text") @db.Text
+
+  provider String @default("libretranslate") @db.VarChar(40)
+  hitCount Int    @default(0) @map("hit_count")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sourceHash, sourceLang, targetLang])
+  @@index([targetLang, sourceHash])
+  @@map("translation_cache")
+}

@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AssociationCategory,
@@ -12,6 +13,8 @@ import {
   DiplomaticPostStatus,
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
+import { I18nService } from '../../infrastructure/i18n/i18n.service.js';
 import { NotificationEventBusService } from '../notifications/services/notification-event-bus.service.js';
 import {
   AddAssociationMemberDto,
@@ -40,6 +43,9 @@ export class AssociationsService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationEventBusService,
     private readonly authorizationService: AuthorizationService,
+    @Optional() private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /**
@@ -319,15 +325,42 @@ export class AssociationsService {
           ])
         : [[], []];
   
+    const [translatedAssociation] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [association],
+          ['description', 'objectives', 'rejectionReason', 'suspensionReason'],
+          { scope: 'SHARED' },
+        )
+      : [association];
+
+    const localizedHistory = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(history, ['comment'], {
+          scope: 'EPHEMERAL',
+        })
+      : history;
+
+    const resolvedAssociation = translatedAssociation ?? association;
+
     return {
-      ...association,
-  
+      ...resolvedAssociation,
+      country: resolvedAssociation.country
+        ? {
+            ...resolvedAssociation.country,
+            name: this.i18n
+              ? this.i18n.translateCountryName(
+                  resolvedAssociation.country.iso2Code,
+                  resolvedAssociation.country.name,
+                )
+              : resolvedAssociation.country.name,
+          }
+        : resolvedAssociation.country,
+
       memberships: canSeeMembers
-        ? association.memberships
+        ? resolvedAssociation.memberships
         : [],
-  
+
       documents,
-      history,
+      history: localizedHistory,
     };
   }
 
@@ -793,8 +826,29 @@ export class AssociationsService {
       }),
     ]);
 
+    const translatedItems = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(items, ['description'], {
+          scope: 'SHARED',
+        })
+      : items;
+
+    const localizedItems = translatedItems.map((assoc) => ({
+      ...assoc,
+      country: assoc.country
+        ? {
+            ...assoc.country,
+            name: this.i18n
+              ? this.i18n.translateCountryName(
+                  assoc.country.iso2Code,
+                  assoc.country.name,
+                )
+              : assoc.country.name,
+          }
+        : assoc.country,
+    }));
+
     return {
-      items,
+      items: localizedItems,
       meta: {
         total,
         page,
@@ -1057,6 +1111,11 @@ export class AssociationsService {
 
       return res;
     });
+
+    this.dynamicTranslation?.warmupTexts([
+      association.description,
+      association.objectives,
+    ]);
 
     return updated;
   }

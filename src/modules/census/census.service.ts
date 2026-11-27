@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import {
@@ -18,6 +19,12 @@ import {
 import {
   PrismaService,
 } from '../../infrastructure/database/prisma.service.js';
+import {
+  DynamicTranslationService,
+} from '../../infrastructure/i18n/dynamic-translation.service.js';
+import {
+  I18nService,
+} from '../../infrastructure/i18n/i18n.service.js';
 
 import {
   NotificationEventBusService,
@@ -34,6 +41,10 @@ export class CensusService {
       PrismaService,
     private readonly notifications:
       NotificationEventBusService,
+    @Optional()
+    private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -97,9 +108,86 @@ export class CensusService {
         },
       });
 
+    if (!record) {
+      return { record: null };
+    }
+
+    // Ne jamais traduire les champs d'état civil/identité (firstName, lastName, birthPlace,
+    // residenceAddress, employer, documentNumber, reference).
+    const [localizedRecord] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [record],
+          [
+            'profession',
+            'jobTitle',
+            'sector',
+            'qualifications',
+            'expertiseDomains',
+            'skills',
+          ],
+          { scope: 'SHARED' },
+        )
+      : [record];
+
+    const [withRejection] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [localizedRecord ?? record],
+          ['talentRejectionReason'],
+          { scope: 'EPHEMERAL' },
+        )
+      : [localizedRecord ?? record];
+
+    const [localizedDocs, localizedReviews, localizedHistory] =
+      this.dynamicTranslation
+        ? await Promise.all([
+            this.dynamicTranslation.translateObjects(
+              record.documents,
+              ['rejectionReason'],
+              { scope: 'EPHEMERAL' },
+            ),
+            this.dynamicTranslation.translateObjects(
+              record.reviews,
+              ['comment'],
+              { scope: 'EPHEMERAL' },
+            ),
+            this.dynamicTranslation.translateObjects(
+              record.statusHistory,
+              ['reason'],
+              { scope: 'EPHEMERAL' },
+            ),
+          ])
+        : [record.documents, record.reviews, record.statusHistory];
+
+    const resolved = withRejection ?? record;
     return {
-      record:
-        record ?? null,
+      record: {
+        ...resolved,
+        nationalityCountry: resolved.nationalityCountry
+          ? {
+              ...resolved.nationalityCountry,
+              name: this.i18n
+                ? this.i18n.translateCountryName(
+                    resolved.nationalityCountry.iso2Code,
+                    resolved.nationalityCountry.name,
+                  )
+                : resolved.nationalityCountry.name,
+            }
+          : resolved.nationalityCountry,
+        residenceCountry: resolved.residenceCountry
+          ? {
+              ...resolved.residenceCountry,
+              name: this.i18n
+                ? this.i18n.translateCountryName(
+                    resolved.residenceCountry.iso2Code,
+                    resolved.residenceCountry.name,
+                  )
+                : resolved.residenceCountry.name,
+            }
+          : resolved.residenceCountry,
+        documents: localizedDocs,
+        reviews: localizedReviews,
+        statusHistory: localizedHistory,
+      },
     };
   }
 

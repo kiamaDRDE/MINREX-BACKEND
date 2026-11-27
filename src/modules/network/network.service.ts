@@ -33,6 +33,9 @@ import {
   PrismaService,
 } from '../../infrastructure/database/prisma.service.js';
 import {
+  DynamicTranslationService,
+} from '../../infrastructure/i18n/dynamic-translation.service.js';
+import {
   I18nService,
 } from '../../infrastructure/i18n/i18n.service.js';
 
@@ -84,6 +87,8 @@ export class NetworkService {
       PrismaService,
     @Optional()
     private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -434,11 +439,41 @@ export class NetworkService {
                   : item.hostCountry.name,
               }
             : item.hostCountry,
+          coverages: item.coverages.map((cov) => ({
+            ...cov,
+            country: cov.country
+              ? {
+                  ...cov.country,
+                  name: this.i18n
+                    ? this.i18n.translateCountryName(
+                        cov.country.iso2Code,
+                        cov.country.name,
+                      )
+                    : cov.country.name,
+                }
+              : cov.country,
+          })),
           latitude: lat,
           longitude: lon,
         };
       }),
     );
+
+    if (this.dynamicTranslation) {
+      const allServices = items.flatMap((post) => post.services);
+      if (allServices.length > 0) {
+        const translatedServices =
+          await this.dynamicTranslation.translateObjects(
+            allServices,
+            ['name', 'description'],
+            { scope: 'SHARED' },
+          );
+        const byId = new Map(translatedServices.map((svc) => [svc.id, svc]));
+        for (const post of items) {
+          post.services = post.services.map((svc) => byId.get(svc.id) ?? svc);
+        }
+      }
+    }
 
     return {
       items,
@@ -543,6 +578,14 @@ export class NetworkService {
       );
     }
 
+    const localizedServices = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          post.services,
+          ['name', 'description'],
+          { scope: 'SHARED' },
+        )
+      : post.services;
+
     return {
       post: {
         ...post,
@@ -568,6 +611,21 @@ export class NetworkService {
                 : post.hostCountry.name,
             }
           : post.hostCountry,
+        services: localizedServices,
+        coverages: post.coverages.map((cov) => ({
+          ...cov,
+          country: cov.country
+            ? {
+                ...cov.country,
+                name: this.i18n
+                  ? this.i18n.translateCountryName(
+                      cov.country.iso2Code,
+                      cov.country.name,
+                    )
+                  : cov.country.name,
+              }
+            : cov.country,
+        })),
         latitude:
           post.latitude !== null
             ? Number(post.latitude)
@@ -901,8 +959,16 @@ export class NetworkService {
         },
       });
 
+    const translatedItems = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          items,
+          ['name', 'description'],
+          { scope: 'SHARED' },
+        )
+      : items;
+
     return {
-      items,
+      items: translatedItems,
     };
   }
 
@@ -1107,7 +1173,20 @@ export class NetworkService {
       });
 
     return {
-      items,
+      items: items.map((cov) => ({
+        ...cov,
+        country: cov.country
+          ? {
+              ...cov.country,
+              name: this.i18n
+                ? this.i18n.translateCountryName(
+                    cov.country.iso2Code,
+                    cov.country.name,
+                  )
+                : cov.country.name,
+            }
+          : cov.country,
+      })),
     };
   }
 

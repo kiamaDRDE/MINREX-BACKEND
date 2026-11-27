@@ -429,7 +429,8 @@ export const ModelName = {
   Notification: 'Notification',
   NotificationPreference: 'NotificationPreference',
   Publication: 'Publication',
-  PublicationReviewHistory: 'PublicationReviewHistory'
+  PublicationReviewHistory: 'PublicationReviewHistory',
+  TranslationCache: 'TranslationCache'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -445,7 +446,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "country" | "postType" | "diplomaticPost" | "postCoverage" | "service" | "user" | "userProfile" | "role" | "permission" | "rolePermission" | "userRoleAssignment" | "userPostAssignment" | "verificationToken" | "authSession" | "consumedRefreshToken" | "censusRecord" | "censusDocument" | "censusReview" | "censusStatusHistory" | "assistanceCase" | "assistanceCaseHistory" | "assistanceCategory" | "assistanceProtocolStep" | "mentorshipRequest" | "mentorshipRequestHistory" | "association" | "associationMembership" | "associationDocument" | "associationHistory" | "notification" | "notificationPreference" | "publication" | "publicationReviewHistory"
+    modelProps: "country" | "postType" | "diplomaticPost" | "postCoverage" | "service" | "user" | "userProfile" | "role" | "permission" | "rolePermission" | "userRoleAssignment" | "userPostAssignment" | "verificationToken" | "authSession" | "consumedRefreshToken" | "censusRecord" | "censusDocument" | "censusReview" | "censusStatusHistory" | "assistanceCase" | "assistanceCaseHistory" | "assistanceCategory" | "assistanceProtocolStep" | "mentorshipRequest" | "mentorshipRequestHistory" | "association" | "associationMembership" | "associationDocument" | "associationHistory" | "notification" | "notificationPreference" | "publication" | "publicationReviewHistory" | "translationCache"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2891,6 +2892,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TranslationCache: {
+      payload: Prisma.$TranslationCachePayload<ExtArgs>
+      fields: Prisma.TranslationCacheFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TranslationCacheFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TranslationCacheFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        findFirst: {
+          args: Prisma.TranslationCacheFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TranslationCacheFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        findMany: {
+          args: Prisma.TranslationCacheFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>[]
+        }
+        create: {
+          args: Prisma.TranslationCacheCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        createMany: {
+          args: Prisma.TranslationCacheCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TranslationCacheCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>[]
+        }
+        delete: {
+          args: Prisma.TranslationCacheDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        update: {
+          args: Prisma.TranslationCacheUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        deleteMany: {
+          args: Prisma.TranslationCacheDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TranslationCacheUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TranslationCacheUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>[]
+        }
+        upsert: {
+          args: Prisma.TranslationCacheUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationCachePayload>
+        }
+        aggregate: {
+          args: Prisma.TranslationCacheAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTranslationCache>
+        }
+        groupBy: {
+          args: Prisma.TranslationCacheGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TranslationCacheGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TranslationCacheCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TranslationCacheCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3527,6 +3602,22 @@ export const PublicationReviewHistoryScalarFieldEnum = {
 } as const
 
 export type PublicationReviewHistoryScalarFieldEnum = (typeof PublicationReviewHistoryScalarFieldEnum)[keyof typeof PublicationReviewHistoryScalarFieldEnum]
+
+
+export const TranslationCacheScalarFieldEnum = {
+  id: 'id',
+  sourceHash: 'sourceHash',
+  sourceLang: 'sourceLang',
+  targetLang: 'targetLang',
+  sourceText: 'sourceText',
+  translatedText: 'translatedText',
+  provider: 'provider',
+  hitCount: 'hitCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TranslationCacheScalarFieldEnum = (typeof TranslationCacheScalarFieldEnum)[keyof typeof TranslationCacheScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -4340,6 +4431,7 @@ export type GlobalOmitConfig = {
   notificationPreference?: Prisma.NotificationPreferenceOmit
   publication?: Prisma.PublicationOmit
   publicationReviewHistory?: Prisma.PublicationReviewHistoryOmit
+  translationCache?: Prisma.TranslationCacheOmit
 }
 
 /* Types for Logging */

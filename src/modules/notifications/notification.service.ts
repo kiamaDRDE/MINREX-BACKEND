@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   NotificationChannel,
@@ -10,6 +11,7 @@ import {
   NotificationType,
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
 import { MailService } from '../../infrastructure/mail/mail.service.js';
 import { QueryNotificationsDto } from './dto/query-notifications.dto.js';
 import {
@@ -36,6 +38,8 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   async processNotificationEvent(event: DispatchNotificationEvent): Promise<void> {
@@ -96,7 +100,7 @@ export class NotificationService {
         this.mailService.enqueueNotificationEmail({
           to: recipient.email,
           recipientName,
-          subject: `[MINREX] ${event.title}`,
+          subject: `[MINREX Diaspora] ${event.title}`,
           title: event.title,
           content: event.content,
           priority,
@@ -129,8 +133,16 @@ export class NotificationService {
       }),
     ]);
 
+    const localizedItems = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          items,
+          ['title', 'content'],
+          { scope: 'EPHEMERAL' },
+        )
+      : items;
+
     return {
-      items,
+      items: localizedItems,
       meta: {
         total,
         page,

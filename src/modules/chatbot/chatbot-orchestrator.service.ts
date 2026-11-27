@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
+import { I18nService } from '../../infrastructure/i18n/i18n.service.js';
 import {
   ActionCardDto,
   ChatResponseDto,
@@ -46,7 +48,14 @@ export class ChatbotOrchestratorService {
     private readonly knowledgeRetriever: KnowledgeRetrieverService,
     private readonly actionValidator: ChatbotActionValidatorService,
     private readonly responseValidator: ChatbotResponseValidatorService,
+    @Optional() private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
+
+  private isEnglish(): boolean {
+    return (this.i18n?.getCurrentLocale() ?? 'fr') === 'en';
+  }
 
   /**
    * Traitement principal du message utilisateur
@@ -154,13 +163,29 @@ export class ChatbotOrchestratorService {
     }
 
     // 5. Validation et filtrage de sécurité
-    const sanitizedReply = this.responseValidator.sanitizeReply(reply);
+    let sanitizedReply = this.responseValidator.sanitizeReply(reply);
     const validatedSources = this.responseValidator.validateSources(sources);
-    const validatedActionCards =
+    let validatedActionCards =
       this.actionValidator.validateAndFilterActionCards(actionCards);
 
     if (suggestedFollowUps.length === 0) {
       suggestedFollowUps = this.generateDefaultSuggestions(currentRoute);
+    }
+
+    if (this.isEnglish() && this.dynamicTranslation) {
+      sanitizedReply = await this.dynamicTranslation.translateText(
+        sanitizedReply,
+        { targetLang: 'en', scope: 'EPHEMERAL' },
+      );
+      validatedActionCards = await this.dynamicTranslation.translateObjects(
+        validatedActionCards,
+        ['title', 'description'],
+        { targetLang: 'en', scope: 'SHARED' },
+      );
+      suggestedFollowUps = await this.dynamicTranslation.translateBatch(
+        suggestedFollowUps,
+        { targetLang: 'en', scope: 'SHARED' },
+      );
     }
 
     this.appendSessionHistory(session, message, sanitizedReply);
@@ -182,18 +207,23 @@ export class ChatbotOrchestratorService {
     welcomeMessage: string;
     suggestions: string[];
   }> {
-    let welcomeMessage =
-      'Bonjour et bienvenue sur l’Assistant Numérique du MINREX. Je suis là pour vous orienter dans vos démarches consulaires, votre recensement et vos besoins d’assistance.';
+    const en = this.isEnglish();
+    let welcomeMessage = en
+      ? 'Hello and welcome to the MINREX Digital Assistant. I am here to guide you through your consular procedures, registration, and assistance needs.'
+      : 'Bonjour et bienvenue sur l’Assistant Numérique du MINREX. Je suis là pour vous orienter dans vos démarches consulaires, votre recensement et vos besoins d’assistance.';
 
     if (currentRoute?.includes('/recensement')) {
-      welcomeMessage =
-        'Vous êtes dans l’espace Recensement consulaire. Avez-vous une question sur votre immatriculation ou la délivrance de votre carte ?';
+      welcomeMessage = en
+        ? 'You are in the Consular Registration workspace. Do you have a question about your registration or consular card?'
+        : 'Vous êtes dans l’espace Recensement consulaire. Avez-vous une question sur votre immatriculation ou la délivrance de votre carte ?';
     } else if (currentRoute?.includes('/assistance')) {
-      welcomeMessage =
-        'Vous êtes dans l’espace Assistance consulaire. Je peux vous présenter les protocoles officiels, vérifier vos dossiers en cours ou préparer une demande d’urgence.';
+      welcomeMessage = en
+        ? 'You are in the Consular Assistance workspace. I can walk you through official protocols, check your ongoing cases, or prepare an emergency request.'
+        : 'Vous êtes dans l’espace Assistance consulaire. Je peux vous présenter les protocoles officiels, vérifier vos dossiers en cours ou préparer une demande d’urgence.';
     } else if (currentRoute?.includes('/associations')) {
-      welcomeMessage =
-        'Bienvenue dans l’espace Communautés & Associations camerounaises à l’étranger. Vous pouvez inscrire une association ou trouver la communauté de votre région.';
+      welcomeMessage = en
+        ? 'Welcome to the Cameroonian Communities & Associations abroad workspace. You can register an association or find a community near you.'
+        : 'Bienvenue dans l’espace Communautés & Associations camerounaises à l’étranger. Vous pouvez inscrire une association ou trouver la communauté de votre région.';
     }
 
     const suggestions = this.generateDefaultSuggestions(currentRoute);
@@ -216,41 +246,60 @@ export class ChatbotOrchestratorService {
       .trim()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+    const en = this.isEnglish();
 
     if (THANKS_FAREWELL_PATTERN.test(normalized)) {
       return {
-        reply:
-          `Avec grand plaisir, cher compatriote !\n\n` +
-          `Je reste disponible à tout moment si vous avez besoin d'aide pour votre recensement, un protocole d'assistance consulaire ou les coordonnées de votre Ambassade ou Consulat. Bonne continuation !`,
+        reply: en
+          ? `With great pleasure!\n\n` +
+            `I remain available at any time if you need help with your consular registration, an assistance protocol, or contact details for your Embassy or Consulate. Wishing you all the best!`
+          : `Avec grand plaisir, cher compatriote !\n\n` +
+            `Je reste disponible à tout moment si vous avez besoin d'aide pour votre recensement, un protocole d'assistance consulaire ou les coordonnées de votre Ambassade ou Consulat. Bonne continuation !`,
         suggestedFollowUps: this.generateDefaultSuggestions(currentRoute),
       };
     }
 
     if (IDENTITY_INTRO_PATTERN.test(normalized)) {
       return {
-        reply:
-          `### Bonjour ! Je suis l’Assistant Numérique Souverain du MINREX\n\n` +
-          `Je représente le guichet d'orientation numérique du **Ministère des Relations Extérieures de la République du Cameroun (PNMD-CMR)**.\n\n` +
-          `Voici comment je peux vous aider dès maintenant :\n` +
-          `- **Votre Recensement Consulaire (MRD) :** vérifier le statut de votre dossier et vous guider pour votre immatriculation ;\n` +
-          `- **Assistance & Protocoles d’Urgence (MAP) :** consulter tous les protocoles officiels à jour (arrestation, perte de passeport, maladie, décès, crise, aides sociales…) et suivre vos demandes ;\n` +
-          `- **Réseau Diplomatique :** identifier l’Ambassade ou le Consulat compétent selon votre pays de résidence ;\n` +
-          `- **Associations & Démarches :** vous informer sur les textes officiels et procédures consulaires.\n\n` +
-          `*Par sécurité, je n'accède qu'aux informations de votre propre session.* Comment puis-je vous accompagner aujourd'hui ?`,
+        reply: en
+          ? `### Hello! I am the Sovereign Digital Assistant of MINREX\n\n` +
+            `I represent the digital guidance desk of the **Ministry of External Relations of the Republic of Cameroon (PNMD-CMR)**.\n\n` +
+            `Here is how I can help you right now:\n` +
+            `- **Your Consular Registration (MRD):** check your file status and guide your registration;\n` +
+            `- **Emergency Assistance & Protocols (MAP):** review all active official protocols (arrest, lost passport, illness, bereavement, crisis, emergency aid…) and track your cases;\n` +
+            `- **Diplomatic Network:** identify the competent Embassy or Consulate for your country of residence;\n` +
+            `- **Associations & Procedures:** inform you about official texts and consular procedures.\n\n` +
+            `*For your security, I only access information from your own session.* How can I help you today?`
+          : `### Bonjour ! Je suis l’Assistant Numérique Souverain du MINREX\n\n` +
+            `Je représente le guichet d'orientation numérique du **Ministère des Relations Extérieures de la République du Cameroun (PNMD-CMR)**.\n\n` +
+            `Voici comment je peux vous aider dès maintenant :\n` +
+            `- **Votre Recensement Consulaire (MRD) :** vérifier le statut de votre dossier et vous guider pour votre immatriculation ;\n` +
+            `- **Assistance & Protocoles d’Urgence (MAP) :** consulter tous les protocoles officiels à jour (arrestation, perte de passeport, maladie, décès, crise, aides sociales…) et suivre vos demandes ;\n` +
+            `- **Réseau Diplomatique :** identifier l’Ambassade ou le Consulat compétent selon votre pays de résidence ;\n` +
+            `- **Associations & Démarches :** vous informer sur les textes officiels et procédures consulaires.\n\n` +
+            `*Par sécurité, je n'accède qu'aux informations de votre propre session.* Comment puis-je vous accompagner aujourd'hui ?`,
         suggestedFollowUps: this.generateDefaultSuggestions(currentRoute),
       };
     }
 
     if (PURE_GREETING_PATTERN.test(normalized)) {
       const hour = new Date().getHours();
-      const salutation =
-        hour >= 18 || hour < 5 ? 'Bonsoir' : 'Bonjour';
+      const salutation = en
+        ? hour >= 18 || hour < 5
+          ? 'Good evening'
+          : 'Hello'
+        : hour >= 18 || hour < 5
+          ? 'Bonsoir'
+          : 'Bonjour';
 
       return {
-        reply:
-          `${salutation} et bienvenue ! Je suis **l’Assistant Numérique du MINREX** (Plateforme Nationale de Mobilisation de la Diaspora camerounaise).\n\n` +
-          `Je peux vous renseigner sur **les protocoles d'assistance consulaire**, vérifier **l'état de votre recensement ou de vos demandes d'assistance**, ou trouver **votre Ambassade / Consulat de rattachement**.\n\n` +
-          `Que puis-je faire pour vous aujourd'hui ?`,
+        reply: en
+          ? `${salutation} and welcome! I am **the MINREX Digital Assistant** (National Platform for Mobilizing the Cameroonian Diaspora).\n\n` +
+            `I can guide you on **consular assistance protocols**, check **your registration or assistance case status**, or help you locate **your competent Embassy / Consulate**.\n\n` +
+            `How can I assist you today?`
+          : `${salutation} et bienvenue ! Je suis **l’Assistant Numérique du MINREX** (Plateforme Nationale de Mobilisation de la Diaspora camerounaise).\n\n` +
+            `Je peux vous renseigner sur **les protocoles d'assistance consulaire**, vérifier **l'état de votre recensement ou de vos demandes d'assistance**, ou trouver **votre Ambassade / Consulat de rattachement**.\n\n` +
+            `Que puis-je faire pour vous aujourd'hui ?`,
         suggestedFollowUps: this.generateDefaultSuggestions(currentRoute),
       };
     }
@@ -686,6 +735,9 @@ export class ChatbotOrchestratorService {
       `4. CONFIDENTIALITÉ STRICTE : N'inventez jamais de données personnelles et n'exposez jamais les données d'un autre utilisateur. Vous n'avez accès qu'aux données de la session connectée.\n` +
       `5. NON-MUTATION DE LA BD : Vous êtes un assistant d'orientation en lecture seule. Vous orientez vers les formulaires sécurisés du portail.\n` +
       `6. STYLE RÉGALIEN : Rédigez en Markdown clair, concis et aéré.\n` +
+      (this.isEnglish()
+        ? `7. LANGUE OBLIGATOIRE : L'utilisateur a sélectionné l'anglais (EN). Vous DEVEZ rédiger l'intégralité de votre réponse en ANGLAIS naturel et institutionnel, même si les extraits documentaires ci-dessous sont en français.\n`
+        : `7. LANGUE OBLIGATOIRE : Rédigez en FRANÇAIS institutionnel (sauf demande explicite en anglais).\n`) +
       ragContext
     );
   }
@@ -787,6 +839,36 @@ export class ChatbotOrchestratorService {
   }
 
   private generateDefaultSuggestions(currentRoute?: string): string[] {
+    if (this.isEnglish()) {
+      if (currentRoute?.includes('/recensement')) {
+        return [
+          'What is the status of my consular registration?',
+          'How do I obtain my consular card?',
+          'Which proofs of residence are accepted?',
+        ];
+      }
+      if (currentRoute?.includes('/assistance')) {
+        return [
+          'What are all available consular assistance protocols?',
+          'What are my ongoing assistance cases?',
+          'Procedure for a lost passport abroad',
+        ];
+      }
+      if (currentRoute?.includes('/associations')) {
+        return [
+          'How do I register my association with MINREX?',
+          'What are the validation criteria for an association?',
+          'Find a Cameroonian association near me',
+        ];
+      }
+      return [
+        'What are all available consular assistance protocols?',
+        'What is the status of my consular registration?',
+        'How do I renew my Cameroonian passport?',
+        'How do I report a consular emergency?',
+      ];
+    }
+
     if (currentRoute?.includes('/recensement')) {
       return [
         'Quel est le statut de mon recensement ?',

@@ -62,6 +62,39 @@ export class I18nService {
     });
   }
 
+  hasRoleTranslation(roleCode: string, locale?: string | null): boolean {
+    const lng = this.resolveLocale(locale);
+    return this.instance.exists(`roles.${roleCode}.name`, { lng });
+  }
+
+  hasRoleDescriptionTranslation(
+    roleCode: string,
+    locale?: string | null,
+  ): boolean {
+    const lng = this.resolveLocale(locale);
+    return this.instance.exists(`roles.${roleCode}.description`, { lng });
+  }
+
+  hasPermissionTranslation(
+    permissionCode: string,
+    locale?: string | null,
+  ): boolean {
+    const lng = this.resolveLocale(locale);
+    const normalizedCode = permissionCode.replace(/\./g, '_');
+    return this.instance.exists(`permissions.${normalizedCode}.name`, { lng });
+  }
+
+  hasPermissionDescriptionTranslation(
+    permissionCode: string,
+    locale?: string | null,
+  ): boolean {
+    const lng = this.resolveLocale(locale);
+    const normalizedCode = permissionCode.replace(/\./g, '_');
+    return this.instance.exists(`permissions.${normalizedCode}.description`, {
+      lng,
+    });
+  }
+
   translateRoleName(
     roleCode: string,
     fallback: string,

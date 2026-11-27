@@ -2,10 +2,12 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { AssistanceUrgency } from '../../../generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../../infrastructure/i18n/dynamic-translation.service.js';
 import {
   DEFAULT_ASSISTANCE_PROTOCOLS,
   DEFAULT_LEGAL_NOTICE,
@@ -30,7 +32,86 @@ export const PROTOCOL_CATEGORY_INCLUDE = {
 export class AssistanceProtocolsService {
   private readonly changeListeners = new Set<() => void>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
+  ) {}
+
+  private async localizeProtocolCategories<
+    T extends {
+      name: string;
+      shortName: string | null;
+      categoryGroup: string;
+      description: string | null;
+      legalNotice: string | null;
+      steps: Array<{
+        title: string;
+        description: string;
+        recommendedDelay: string | null;
+        responsibleRole: string | null;
+        requiredDocs: string[];
+      }>;
+    },
+  >(items: T[]): Promise<T[]> {
+    if (!this.dynamicTranslation || items.length === 0) {
+      return items;
+    }
+
+    const localizedCategories = await this.dynamicTranslation.translateObjects(
+      items,
+      ['name', 'shortName', 'categoryGroup', 'description', 'legalNotice'],
+      { scope: 'SHARED' },
+    );
+
+    const flatSteps = localizedCategories.flatMap((c) => c.steps);
+    const localizedSteps = await this.dynamicTranslation.translateObjects(
+      flatSteps,
+      ['title', 'description', 'recommendedDelay', 'responsibleRole', 'requiredDocs'],
+      { scope: 'SHARED' },
+    );
+
+    let offset = 0;
+    return localizedCategories.map((cat) => {
+      const count = cat.steps.length;
+      const steps = localizedSteps.slice(offset, offset + count);
+      offset += count;
+      return {
+        ...cat,
+        steps,
+      };
+    });
+  }
+
+  private warmupProtocolCategory(category: {
+    name: string;
+    shortName: string | null;
+    categoryGroup: string;
+    description: string | null;
+    legalNotice: string | null;
+    steps: Array<{
+      title: string;
+      description: string;
+      recommendedDelay: string | null;
+      responsibleRole: string | null;
+      requiredDocs: string[];
+    }>;
+  }): void {
+    this.dynamicTranslation?.warmupTexts([
+      category.name,
+      category.shortName,
+      category.categoryGroup,
+      category.description,
+      category.legalNotice,
+      ...category.steps.flatMap((step) => [
+        step.title,
+        step.description,
+        step.recommendedDelay,
+        step.responsibleRole,
+        ...step.requiredDocs,
+      ]),
+    ]);
+  }
 
   onProtocolsChanged(listener: () => void): void {
     this.changeListeners.add(listener);
@@ -54,7 +135,8 @@ export class AssistanceProtocolsService {
       include: PROTOCOL_CATEGORY_INCLUDE,
     });
 
-    return { items };
+    const localized = await this.localizeProtocolCategories(items);
+    return { items: localized };
   }
 
   async getCategory(idOrCode: string) {
@@ -74,7 +156,8 @@ export class AssistanceProtocolsService {
       );
     }
 
-    return { category };
+    const [localized] = await this.localizeProtocolCategories([category]);
+    return { category: localized ?? category };
   }
 
   async createCategory(dto: CreateAssistanceCategoryDto) {
@@ -126,6 +209,7 @@ export class AssistanceProtocolsService {
     });
 
     this.notifyProtocolsChanged();
+    this.warmupProtocolCategory(category);
     return { category };
   }
 
@@ -199,6 +283,7 @@ export class AssistanceProtocolsService {
     });
 
     this.notifyProtocolsChanged();
+    this.warmupProtocolCategory(category);
     return { category };
   }
 

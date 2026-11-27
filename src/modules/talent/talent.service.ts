@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
@@ -12,6 +13,8 @@ import {
 } from '../../generated/prisma/enums.js';
 import { grantMentorExpertRoleIfMissing } from '../../common/utils/mentor-role.util.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
+import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
+import { I18nService } from '../../infrastructure/i18n/i18n.service.js';
 import { NotificationEventBusService } from '../notifications/services/notification-event-bus.service.js';
 
 import { ListTalentApplicationsQueryDto } from './dto/list-talent-applications-query.dto.js';
@@ -95,6 +98,9 @@ export class TalentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationEventBusService,
+    @Optional() private readonly i18n?: I18nService,
+    @Optional()
+    private readonly dynamicTranslation?: DynamicTranslationService,
   ) {}
 
   /*
@@ -236,8 +242,38 @@ export class TalentService {
       }),
     ]);
 
+    const translatedTalents = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          talents,
+          [
+            'profession',
+            'jobTitle',
+            'sector',
+            'qualifications',
+            'expertiseDomains',
+            'skills',
+          ],
+          { scope: 'SHARED' },
+        )
+      : talents;
+
+    const localizedTalents = translatedTalents.map((item) => ({
+      ...item,
+      residenceCountry: item.residenceCountry
+        ? {
+            ...item.residenceCountry,
+            name: this.i18n
+              ? this.i18n.translateCountryName(
+                  item.residenceCountry.iso2Code,
+                  item.residenceCountry.name,
+                )
+              : item.residenceCountry.name,
+          }
+        : item.residenceCountry,
+    }));
+
     return {
-      items: talents,
+      items: localizedTalents,
       pagination: {
         page,
         limit,
@@ -296,7 +332,36 @@ export class TalentService {
       throw new NotFoundException('Talent profile not found.');
     }
 
-    return talent;
+    const [translated] = this.dynamicTranslation
+      ? await this.dynamicTranslation.translateObjects(
+          [talent],
+          [
+            'profession',
+            'jobTitle',
+            'sector',
+            'qualifications',
+            'expertiseDomains',
+            'skills',
+          ],
+          { scope: 'SHARED' },
+        )
+      : [talent];
+
+    const resolved = translated ?? talent;
+    return {
+      ...resolved,
+      residenceCountry: resolved.residenceCountry
+        ? {
+            ...resolved.residenceCountry,
+            name: this.i18n
+              ? this.i18n.translateCountryName(
+                  resolved.residenceCountry.iso2Code,
+                  resolved.residenceCountry.name,
+                )
+              : resolved.residenceCountry.name,
+          }
+        : resolved.residenceCountry,
+    };
   }
 
   /*
