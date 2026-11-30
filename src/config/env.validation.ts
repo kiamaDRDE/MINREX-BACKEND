@@ -72,11 +72,15 @@ export const envValidationSchema = Joi.object({
   JWT_REFRESH_TTL_SECONDS: Joi.number().integer().positive().default(604800),
   ALLOW_DEV_ENDPOINTS: Joi.boolean().truthy('true').falsy('false').default(false),
   SWAGGER_ENABLED: Joi.boolean().truthy('true').falsy('false').optional(),
+  AI_ENABLED: Joi.boolean().truthy('true').falsy('false').default(true),
   AI_PROVIDER: Joi.string().valid('gemini', 'ollama', 'mock').default('gemini').optional(),
   AI_API_KEY: Joi.string().allow('').optional(),
   GEMINI_API_KEY: Joi.string().allow('').optional(),
   AI_MODEL: Joi.string().allow('').optional(),
-  AI_REQUEST_TIMEOUT_MS: Joi.number().integer().positive().optional(),
+  AI_TEMPERATURE: Joi.number().min(0).max(2).default(0.2),
+  AI_MAX_OUTPUT_TOKENS: Joi.number().integer().min(64).max(8192).default(1200),
+  AI_REQUEST_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).optional(),
+  AI_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).optional(),
 
   DYNAMIC_TRANSLATION_ENABLED: Joi.boolean()
     .truthy('true')

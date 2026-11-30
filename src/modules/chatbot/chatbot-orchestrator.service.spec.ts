@@ -16,8 +16,9 @@ describe('ChatbotOrchestratorService', () => {
     get: jest.fn(() => undefined),
   } as unknown as ConfigService;
 
+  const generateMock = jest.fn();
   const geminiMock = {
-    generate: jest.fn(),
+    generate: generateMock,
   } as unknown as GeminiProvider;
 
   const toolRegistryMock = {
@@ -135,5 +136,32 @@ describe('ChatbotOrchestratorService', () => {
     expect(res.reply).toContain('AST-ABC12345');
     expect(res.reply).toContain('HIGH');
     expect(res.reply).not.toContain('undefined');
+  });
+
+  it('skips LLM invocation and falls back deterministically when AI_ENABLED is false', async () => {
+    const disabledConfig = {
+      get: jest.fn((key: string) => {
+        if (key === 'AI_ENABLED') return false;
+        if (key === 'AI_API_KEY') return 'fake-key-for-test';
+        return undefined;
+      }),
+    } as unknown as ConfigService;
+
+    const disabledOrchestrator = new ChatbotOrchestratorService(
+      disabledConfig,
+      geminiMock,
+      toolRegistryMock as unknown as ChatbotToolRegistry,
+      knowledgeRetrieverMock as unknown as KnowledgeRetrieverService,
+      new ChatbotActionValidatorService(),
+      new ChatbotResponseValidatorService(),
+    );
+
+    const res = await disabledOrchestrator.handleUserMessage({
+      userId: 'user-1',
+      message: 'Comment obtenir une aide consulaire ?',
+    });
+
+    expect(generateMock).not.toHaveBeenCalled();
+    expect(res.reply).toBeTruthy();
   });
 });

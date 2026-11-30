@@ -1,10 +1,10 @@
 # Étape 1 : Builder
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-# Installer pnpm v9 (compatible avec le lockfile 9.0 et autorise les scripts argon2/prisma)
-RUN npm install -g pnpm@9
+# Activer pnpm 11.20.0 (aligné strictement avec la CI GitHub et packageManager)
+RUN corepack enable && corepack prepare pnpm@11.20.0 --activate
 
 COPY package.json pnpm-lock.yaml ./
 COPY prisma ./prisma/
@@ -14,16 +14,17 @@ RUN pnpm install --frozen-lockfile
 
 COPY src ./src
 
-RUN npx prisma generate
+RUN pnpm exec prisma generate
 RUN pnpm run build
 
 # Étape 2 : Production Runtime
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN npm install -g pnpm@9
+RUN corepack enable && corepack prepare pnpm@11.20.0 --activate \
+  && mkdir -p /app/storage/census /app/storage/associations
 
 COPY package.json pnpm-lock.yaml ./
 COPY prisma ./prisma/

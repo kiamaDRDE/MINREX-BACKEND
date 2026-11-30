@@ -85,11 +85,16 @@ export class GeminiProvider implements LLMProvider {
           ]
         : undefined;
 
+    const configuredTemperature =
+      this.configService.get<number>('AI_TEMPERATURE');
+    const configuredMaxTokens = this.configService.get<number>(
+      'AI_MAX_OUTPUT_TOKENS',
+    );
     const requestBody: Record<string, any> = {
       contents,
       generationConfig: {
-        temperature: input.temperature ?? 0.2,
-        maxOutputTokens: input.maxTokens ?? 1024,
+        temperature: input.temperature ?? configuredTemperature ?? 0.2,
+        maxOutputTokens: input.maxTokens ?? configuredMaxTokens ?? 1200,
       },
     };
 
@@ -104,7 +109,9 @@ export class GeminiProvider implements LLMProvider {
     }
 
     const timeoutMs =
-      this.configService.get<number>('AI_REQUEST_TIMEOUT_MS') || 10000;
+      this.configService.get<number>('AI_REQUEST_TIMEOUT_MS') ??
+      this.configService.get<number>('AI_TIMEOUT_MS') ??
+      15000;
 
     const response = await fetch(endpoint, {
       method: 'POST',

@@ -146,6 +146,8 @@ async function bootstrap() {
       'Accept-Language',
       'x-request-id',
       'x-minrex-client',
+      'x-refresh-token',
+      'X-Skip-Translation',
     ],
   });
 

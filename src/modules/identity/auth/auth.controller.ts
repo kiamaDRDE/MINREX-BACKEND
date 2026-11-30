@@ -416,7 +416,7 @@ export class AuthController {
       result.refreshTokenExpiresAt,
     );
 
-    return result;
+    return this.formatAuthResponse(request, result);
   }
 
   /*
@@ -479,7 +479,7 @@ export class AuthController {
       result.refreshTokenExpiresAt,
     );
 
-    return result;
+    return this.formatAuthResponse(request, result);
   }
 
   /*
@@ -525,7 +525,7 @@ export class AuthController {
       result.refreshTokenExpiresAt,
     );
 
-    return result;
+    return this.formatAuthResponse(request, result);
   }
 
   /*
@@ -595,7 +595,7 @@ export class AuthController {
         },
       );
   
-      return result;
+      return this.formatAuthResponse(request, result);
     } catch (error) {
       /*
        * Clear invalid authentication cookies.
@@ -709,6 +709,20 @@ export class AuthController {
       },
     );
 
+    return result;
+  }
+
+  private formatAuthResponse<T extends { refreshToken?: string }>(
+    request: Request,
+    result: T,
+  ): Omit<T, 'refreshToken'> | T {
+    if (request.get('x-minrex-client') === 'web') {
+      const webSafePayload: Partial<T> & Record<string, unknown> = {
+        ...result,
+      };
+      delete webSafePayload.refreshToken;
+      return webSafePayload as Omit<T, 'refreshToken'>;
+    }
     return result;
   }
 

@@ -105,12 +105,14 @@ export class ChatbotOrchestratorService {
     let reply = '';
     let suggestedFollowUps: string[] = [];
 
+    const aiEnabled =
+      this.configService.get<boolean>('AI_ENABLED') ?? true;
     const apiKey =
       this.configService.get<string>('AI_API_KEY') ||
       this.configService.get<string>('GEMINI_API_KEY');
 
     // 3. Exécution avec IA (Gemini) ou repli déterministe souverain
-    if (apiKey) {
+    if (aiEnabled && apiKey) {
       try {
         const aiResult = await this.executeWithLLM({
           session,
@@ -144,7 +146,9 @@ export class ChatbotOrchestratorService {
       }
     } else {
       this.logger.log(
-        'Clé AI non configurée. Traitement en mode souverain déterministe.',
+        !aiEnabled
+          ? 'IA désactivée (AI_ENABLED=false). Traitement en mode souverain déterministe.'
+          : 'Clé AI non configurée. Traitement en mode souverain déterministe.',
       );
       const fallback = await this.executeFallback({
         userId,
@@ -337,8 +341,6 @@ export class ChatbotOrchestratorService {
     const firstTurn = await this.geminiProvider.generate({
       messages: conversationHistory,
       tools: toolDefinitions,
-      temperature: 0.2,
-      maxTokens: 1200,
     });
 
     const actionCards: ActionCardDto[] = [];
@@ -412,8 +414,6 @@ export class ChatbotOrchestratorService {
 
       const secondTurn = await this.geminiProvider.generate({
         messages: conversationHistory,
-        temperature: 0.2,
-        maxTokens: 1200,
       });
 
       return {

@@ -6,6 +6,7 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "packageManager": "pnpm@11.20.0",
   "scripts": {
     "build": "nest build && tsc-alias -p tsconfig.build.json",
     "start": "nest start",

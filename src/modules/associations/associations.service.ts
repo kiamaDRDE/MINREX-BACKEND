@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   AssociationCategory,
   AssociationHistoryAction,
@@ -30,6 +32,10 @@ import {
 import { UpdateAssociationDto } from './dto/update-association.dto.js';
 import { UploadAssociationDocumentDto } from './dto/upload-association-doc.dto.js';
 import {
+  AssociationDocumentStorageService,
+  type UploadedAssociationFile,
+} from './documents/association-document-storage.service.js';
+import {
   AuthorizationService,
 } from '../identity/authorization/authorization.service.js';
 
@@ -43,6 +49,7 @@ export class AssociationsService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationEventBusService,
     private readonly authorizationService: AuthorizationService,
+    private readonly documentStorage: AssociationDocumentStorageService,
     @Optional() private readonly i18n?: I18nService,
     @Optional()
     private readonly dynamicTranslation?: DynamicTranslationService,
@@ -504,12 +511,17 @@ export class AssociationsService {
   }
 
   /**
-   * 6. Téléversement de pièces justificatives
+   * 6. Téléversement binaire sécurisé de pièces justificatives
    */
-  async uploadDocument(associationId: string, userId: string, dto: UploadAssociationDocumentDto) {
+  async uploadDocument(
+    associationId: string,
+    userId: string,
+    dto: UploadAssociationDocumentDto,
+    file?: UploadedAssociationFile,
+  ) {
     const association = await this.prisma.association.findUnique({
       where: { id: associationId },
-      include: { memberships: { where: { userId } } },
+      include: { memberships: { where: { userId, isActive: true } } },
     });
 
     if (!association) {
@@ -521,18 +533,173 @@ export class AssociationsService {
       throw new ForbiddenException('Non autorisé à ajouter un document.');
     }
 
-    return this.prisma.associationDocument.create({
-      data: {
-        associationId,
-        type: dto.type,
-        title: dto.title,
-        fileUrl: dto.fileUrl,
-        fileKey: dto.fileKey,
-        fileSize: dto.fileSize,
-        mimeType: dto.mimeType,
-        uploadedById: userId,
+    if (
+      association.status !== AssociationStatus.DRAFT &&
+      association.status !== AssociationStatus.CORRECTION_REQUIRED
+    ) {
+      throw new ConflictException(
+        'Les pièces justificatives ne peuvent être ajoutées qu’en mode brouillon ou correction demandée.',
+      );
+    }
+
+    const stored = await this.documentStorage.store(
+      associationId,
+      file as UploadedAssociationFile,
+    );
+
+    const documentId = randomUUID();
+    const fileUrl = `/api/v1/associations/${associationId}/documents/${documentId}/file`;
+
+    try {
+      return await this.prisma.associationDocument.create({
+        data: {
+          id: documentId,
+          associationId,
+          type: dto.type.trim(),
+          title: dto.title.trim(),
+          fileUrl,
+          fileKey: stored.storageKey,
+          fileSize: stored.fileSize,
+          mimeType: stored.mimeType,
+          uploadedById: userId,
+        },
+        select: {
+          id: true,
+          associationId: true,
+          type: true,
+          title: true,
+          fileUrl: true,
+          fileSize: true,
+          mimeType: true,
+          createdAt: true,
+        },
+      });
+    } catch (error) {
+      await this.documentStorage.remove(stored.storageKey);
+      throw error;
+    }
+  }
+
+  /**
+   * 6b. Téléchargement sécurisé d'une pièce justificative d'association
+   */
+  async getDocumentFile(
+    associationId: string,
+    documentId: string,
+    userId: string,
+  ) {
+    const association = await this.prisma.association.findUnique({
+      where: { id: associationId },
+      select: {
+        id: true,
+        creatorId: true,
+        diplomaticPostId: true,
+        memberships: {
+          where: { userId, isActive: true },
+          select: { isLegalRepresentative: true },
+        },
       },
     });
+
+    if (!association) {
+      throw new NotFoundException('Association introuvable.');
+    }
+
+    const isOwner = association.creatorId === userId;
+    const isRep = Boolean(association.memberships[0]?.isLegalRepresentative);
+    const isStaff = await this.authorizationService.hasAllPermissions(
+      userId,
+      [PERMISSIONS.ASSOCIATIONS.READ],
+      { postId: association.diplomaticPostId },
+    );
+
+    if (!isOwner && !isRep && !isStaff) {
+      throw new ForbiddenException(
+        'Vous n’êtes pas autorisé à consulter les pièces justificatives de cette association.',
+      );
+    }
+
+    const document = await this.prisma.associationDocument.findFirst({
+      where: {
+        id: documentId,
+        associationId,
+      },
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        fileKey: true,
+        mimeType: true,
+        fileSize: true,
+      },
+    });
+
+    if (!document) {
+      throw new NotFoundException('Pièce justificative introuvable.');
+    }
+
+    const buffer = await this.documentStorage.read(document.fileKey);
+    return { document, buffer };
+  }
+
+  /**
+   * 6c. Suppression d'une pièce justificative (brouillon ou correction demandée)
+   */
+  async deleteDocument(
+    associationId: string,
+    documentId: string,
+    userId: string,
+  ) {
+    const association = await this.prisma.association.findUnique({
+      where: { id: associationId },
+      include: { memberships: { where: { userId, isActive: true } } },
+    });
+
+    if (!association) {
+      throw new NotFoundException('Association introuvable.');
+    }
+
+    const isOwner = association.creatorId === userId;
+    const isRep = Boolean(association.memberships[0]?.isLegalRepresentative);
+    if (!isOwner && !isRep) {
+      throw new ForbiddenException(
+        'Seul le créateur ou représentant légal peut supprimer une pièce justificative.',
+      );
+    }
+
+    if (
+      association.status !== AssociationStatus.DRAFT &&
+      association.status !== AssociationStatus.CORRECTION_REQUIRED
+    ) {
+      throw new ConflictException(
+        'Les pièces justificatives ne peuvent être supprimées qu’en mode brouillon ou correction demandée.',
+      );
+    }
+
+    const document = await this.prisma.associationDocument.findFirst({
+      where: {
+        id: documentId,
+        associationId,
+      },
+      select: {
+        id: true,
+        fileKey: true,
+      },
+    });
+
+    if (!document) {
+      throw new NotFoundException('Pièce justificative introuvable.');
+    }
+
+    await this.prisma.associationDocument.delete({
+      where: { id: document.id },
+    });
+
+    if (document.fileKey) {
+      await this.documentStorage.remove(document.fileKey);
+    }
+
+    return { deleted: true, id: document.id };
   }
 
   /**

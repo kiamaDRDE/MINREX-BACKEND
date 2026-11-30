@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,21 +12,32 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { extname } from 'node:path';
 import { AccessTokenGuard } from '../identity/auth/guards/access-token.guard.js';
 import { PERMISSIONS } from '../identity/authorization/constants/permissions.constants.js';
 import { RequirePermissions } from '../identity/authorization/decorators/require-permissions.decorator.js';
 import { PermissionsGuard } from '../identity/authorization/guards/permissions.guard.js';
 import { AssociationsService } from './associations.service.js';
+import {
+  ASSOCIATION_DOCUMENT_MAX_BYTES,
+  type UploadedAssociationFile,
+} from './documents/association-document-storage.service.js';
 import {
   AddAssociationMemberDto,
   UpdateAssociationMemberDto,
@@ -33,7 +45,10 @@ import {
 import { CreateAssociationDto } from './dto/create-association.dto.js';
 import { QueryAssociationsDto } from './dto/query-associations.dto.js';
 import { UpdateAssociationDto } from './dto/update-association.dto.js';
-import { UploadAssociationDocumentDto } from './dto/upload-association-doc.dto.js';
+import {
+  ALLOWED_ASSOCIATION_DOCUMENT_TYPES,
+  UploadAssociationDocumentDto,
+} from './dto/upload-association-doc.dto.js';
 import { AuthorizationScope } from '../identity/authorization/decorators/authorization-scope.decorator.js';
 import { RequireAnyPermissions } from '../identity/authorization/decorators/require-any-permissions.decorator.js';
 
@@ -156,16 +171,116 @@ export class AssociationsController {
 
   @Post(':id/documents')
   @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
-  @ApiOperation({
-    summary: 'Upload a supporting document for the association (bylaws, receipt, etc.)',
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: ASSOCIATION_DOCUMENT_MAX_BYTES,
+      },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file', 'type', 'title'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Supporting document file (PDF, JPG, PNG, WEBP, max 5 MB)',
+        },
+        type: {
+          type: 'string',
+          enum: [...ALLOWED_ASSOCIATION_DOCUMENT_TYPES],
+        },
+        title: {
+          type: 'string',
+          maxLength: 150,
+        },
+      },
+    },
   })
-  @ApiCreatedResponse({ description: 'Document recorded.' })
+  @ApiOperation({
+    summary: 'Upload a binary supporting document for the association (bylaws, receipt, etc.)',
+  })
+  @ApiCreatedResponse({ description: 'Document stored and recorded.' })
   uploadDocument(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
     @Body() dto: UploadAssociationDocumentDto,
+    @UploadedFile() file?: UploadedAssociationFile,
   ) {
-    return this.associationsService.uploadDocument(id, request.auth!.userId!, dto);
+    if (!file) {
+      throw new BadRequestException('Un fichier justificatif (PDF ou image) est requis.');
+    }
+    return this.associationsService.uploadDocument(
+      id,
+      request.auth!.userId!,
+      dto,
+      file,
+    );
+  }
+
+  @Get(':id/documents/:documentId/file')
+  @RequireAnyPermissions(
+    PERMISSIONS.ASSOCIATIONS.READ_SELF,
+    PERMISSIONS.ASSOCIATIONS.READ,
+  )
+  @AuthorizationScope({
+    resource: 'association',
+    resourceIdParam: 'id',
+  })
+  @ApiOperation({
+    summary: 'Download a stored supporting document for an association',
+  })
+  @ApiOkResponse({ description: 'Binary document stream.' })
+  async downloadDocument(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ) {
+    const { document, buffer } = await this.associationsService.getDocumentFile(
+      id,
+      documentId,
+      request.auth!.userId!,
+    );
+
+    const ext = extname(document.fileKey || '') || '.pdf';
+    const safeBase = (document.title || 'document-association')
+      .replace(/[^a-zA-Z0-9._-]+/g, '_')
+      .slice(0, 120);
+    const filename = safeBase.endsWith(ext) ? safeBase : `${safeBase}${ext}`;
+
+    response.setHeader(
+      'Content-Type',
+      document.mimeType || 'application/octet-stream',
+    );
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader(
+      'Content-Disposition',
+      `inline; filename="${encodeURIComponent(filename)}"`,
+    );
+    response.send(buffer);
+  }
+
+  @Delete(':id/documents/:documentId')
+  @RequirePermissions(PERMISSIONS.ASSOCIATIONS.UPDATE_SELF)
+  @ApiOperation({
+    summary: 'Delete a supporting document while the association is editable',
+  })
+  @ApiOkResponse({ description: 'Document deleted.' })
+  deleteDocument(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.associationsService.deleteDocument(
+      id,
+      documentId,
+      request.auth!.userId!,
+    );
   }
 
   /*
