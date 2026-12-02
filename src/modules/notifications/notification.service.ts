@@ -12,12 +12,20 @@ import {
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
 import { DynamicTranslationService } from '../../infrastructure/i18n/dynamic-translation.service.js';
+import {
+  getRequestLocale,
+  shouldSkipDynamicTranslation,
+} from '../../infrastructure/i18n/i18n-context.js';
 import { MailService } from '../../infrastructure/mail/mail.service.js';
 import { QueryNotificationsDto } from './dto/query-notifications.dto.js';
 import {
   NotificationPreferenceItemDto,
   UpdateNotificationPreferencesDto,
 } from './dto/update-notification-preferences.dto.js';
+import {
+  translateNotificationContentToEn,
+  translateNotificationTitleToEn,
+} from './notification-i18n.util.js';
 
 export interface DispatchNotificationEvent {
   recipientId: string;
@@ -133,13 +141,7 @@ export class NotificationService {
       }),
     ]);
 
-    const localizedItems = this.dynamicTranslation
-      ? await this.dynamicTranslation.translateObjects(
-          items,
-          ['title', 'content'],
-          { scope: 'EPHEMERAL' },
-        )
-      : items;
+    const localizedItems = await this.localizeNotifications(items);
 
     return {
       items: localizedItems,
@@ -151,6 +153,80 @@ export class NotificationService {
         unreadCount,
       },
     };
+  }
+
+  private async localizeNotifications<
+    T extends { title: string; content: string },
+  >(items: T[]): Promise<T[]> {
+    if (items.length === 0 || shouldSkipDynamicTranslation()) {
+      return items;
+    }
+
+    const locale = getRequestLocale();
+    if (locale === 'fr') {
+      return items;
+    }
+
+    const localized = items.map((item) => ({ ...item }));
+    const fallbackSlots: Array<{
+      index: number;
+      field: 'title' | 'content';
+      text: string;
+    }> = [];
+
+    for (let i = 0; i < localized.length; i++) {
+      const current = localized[i];
+      if (!current) continue;
+
+      if (locale === 'en') {
+        const titleResult = translateNotificationTitleToEn(current.title);
+        if (titleResult.matched) {
+          current.title = titleResult.text;
+        } else if (current.title) {
+          fallbackSlots.push({ index: i, field: 'title', text: current.title });
+        }
+
+        const contentResult = translateNotificationContentToEn(current.content);
+        if (contentResult.matched) {
+          current.content = contentResult.text;
+        } else if (current.content) {
+          fallbackSlots.push({
+            index: i,
+            field: 'content',
+            text: current.content,
+          });
+        }
+      } else {
+        if (current.title) {
+          fallbackSlots.push({ index: i, field: 'title', text: current.title });
+        }
+        if (current.content) {
+          fallbackSlots.push({
+            index: i,
+            field: 'content',
+            text: current.content,
+          });
+        }
+      }
+    }
+
+    if (fallbackSlots.length > 0 && this.dynamicTranslation) {
+      const translatedBatch = await this.dynamicTranslation.translateBatch(
+        fallbackSlots.map((slot) => slot.text),
+        { targetLang: locale, scope: 'SHARED' },
+      );
+
+      for (let i = 0; i < fallbackSlots.length; i++) {
+        const slot = fallbackSlots[i];
+        const nextText = translatedBatch[i];
+        const target = slot ? localized[slot.index] : undefined;
+        if (slot && target && nextText) {
+          target[slot.field] = nextText;
+        }
+      }
+    }
+
+    return localized;
   }
 
   async getUnreadCount(userId: string): Promise<{ count: number }> {
@@ -176,13 +252,15 @@ export class NotificationService {
       throw new NotFoundException('Notification non trouvée.');
     }
 
-    return this.prisma.notification.update({
+    const updated = await this.prisma.notification.update({
       where: { id: notificationId },
       data: {
         status: NotificationStatus.READ,
         readAt: new Date(),
       },
     });
+    const [localized] = await this.localizeNotifications([updated]);
+    return localized ?? updated;
   }
 
   async markAllAsRead(userId: string): Promise<{ updatedCount: number }> {

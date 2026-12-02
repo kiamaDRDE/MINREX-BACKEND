@@ -62,7 +62,7 @@ services:
       - "127.0.0.1:${LIBRETRANSLATE_PORT:-5050}:5000"
     environment:
       LT_LOAD_ONLY: "fr,en"
-      LT_THREADS: "2"
+      LT_THREADS: "1"
       LT_DISABLE_WEB_UI: "true"
       LT_UPDATE_MODELS: "false"
       LT_CHAR_LIMIT: "10000"
