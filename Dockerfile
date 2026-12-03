@@ -6,7 +6,7 @@ WORKDIR /app
 # Activer pnpm 11.20.0 (aligné strictement avec la CI GitHub et packageManager)
 RUN corepack enable && corepack prepare pnpm@11.20.0 --activate
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY prisma ./prisma/
 COPY prisma7.config.ts tsconfig.json tsconfig.build.json nest-cli.json ./
 
@@ -26,7 +26,7 @@ ENV NODE_ENV=production
 RUN corepack enable && corepack prepare pnpm@11.20.0 --activate \
   && mkdir -p /app/storage/census /app/storage/associations
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY prisma ./prisma/
 COPY prisma7.config.ts ./
 
