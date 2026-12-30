@@ -139,6 +139,19 @@ export class PublicationsService {
       associationPostId = association.diplomaticPostId;
     }
 
+    let resolvedPostId = associationPostId ?? dto.diplomaticPostId ?? null;
+    if (!resolvedPostId) {
+      const citizenCensus = await this.prisma.censusRecord.findFirst({
+        where: {
+          userId: authorId,
+          assignedPostId: { not: null },
+        },
+        orderBy: { updatedAt: 'desc' },
+        select: { assignedPostId: true },
+      });
+      resolvedPostId = citizenCensus?.assignedPostId ?? null;
+    }
+
     const slug = this.generateSlug(dto.title);
     const expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
 
@@ -150,10 +163,7 @@ export class PublicationsService {
         content: dto.content,
         type: dto.type,
         scope: dto.scope ?? PublicationTargetScope.GLOBAL_PUBLIC,
-        diplomaticPostId:
-          associationPostId ??
-          dto.diplomaticPostId ??
-          null,
+        diplomaticPostId: resolvedPostId,
         associationId: dto.associationId ?? null,
         coverImageUrl: dto.coverImageUrl ?? null,
         attachments: dto.attachments ?? [],

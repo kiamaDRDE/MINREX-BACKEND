@@ -317,7 +317,8 @@ export class AuthService {
       email
     ) {
       throw new ConflictException(
-        'An account already exists with this email address.',
+        this.i18n?.t('errors.emailAlreadyRegistered') ??
+          'Un compte existe déjà avec cette adresse e-mail.',
       );
     }
   
@@ -326,7 +327,8 @@ export class AuthService {
       username
     ) {
       throw new ConflictException(
-        'This username is already taken.',
+        this.i18n?.t('errors.usernameAlreadyTaken') ??
+          'Ce nom d’utilisateur est déjà utilisé.',
       );
     }
   
@@ -335,7 +337,8 @@ export class AuthService {
       phone
     ) {
       throw new ConflictException(
-        'An account already exists with this phone number.',
+        this.i18n?.t('errors.phoneAlreadyRegistered') ??
+          'Un compte existe déjà avec ce numéro de téléphone.',
       );
     }
   
@@ -530,7 +533,8 @@ export class AuthService {
   
       if (!verificationToken) {
         throw new BadRequestException(
-          'Verification token is invalid or has expired.',
+          this.i18n?.t('errors.invalidVerificationToken') ??
+            'Le lien de vérification est invalide ou a expiré.',
         );
       }
   
@@ -550,7 +554,8 @@ export class AuthService {
   
       if (consumed.count !== 1) {
         throw new BadRequestException(
-          'Verification token is invalid or has expired.',
+          this.i18n?.t('errors.invalidVerificationToken') ??
+            'Le lien de vérification est invalide ou a expiré.',
         );
       }
   
@@ -2031,7 +2036,11 @@ export class AuthService {
   |--------------------------------------------------------------------------
   */
 
-  async changeMyPassword(userId: string, dto: ChangeMyPasswordDto) {
+  async changeMyPassword(
+    userId: string,
+    dto: ChangeMyPasswordDto,
+    currentSessionId?: string,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -2094,10 +2103,24 @@ export class AuthService {
       this.i18n?.t('security.passwordChangedMessage', undefined, userLocale) ??
       'Your MINREX account password has been updated successfully.';
 
+    const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
         data: { passwordHash: newPasswordHash },
+      });
+
+      // Revoke all other active sessions so compromised tokens are invalidated immediately
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+          ...(currentSessionId ? { id: { not: currentSessionId } } : {}),
+        },
+        data: {
+          revokedAt: now,
+          lastUsedAt: now,
+        },
       });
 
       await tx.notification.create({

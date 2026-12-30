@@ -111,6 +111,10 @@ import {
   AuthCookieGuard,
 } from './guards/auth-cookie.guard.js';
 
+import {
+  DevEndpointsGuard,
+} from './guards/dev-endpoints.guard.js';
+
 @ApiTags(
   'Authentication',
 )
@@ -137,6 +141,9 @@ export class AuthController {
 
   @Post(
     'dev-activate',
+  )
+  @UseGuards(
+    DevEndpointsGuard,
   )
   @HttpCode(
     HttpStatus.OK,
@@ -171,6 +178,9 @@ export class AuthController {
 
   @Post(
     'dev-grant-admin',
+  )
+  @UseGuards(
+    DevEndpointsGuard,
   )
   @HttpCode(
     HttpStatus.OK,
@@ -864,6 +874,10 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Body() dto: ChangeMyPasswordDto,
   ) {
-    return this.authService.changeMyPassword(request.auth.userId, dto);
+    return this.authService.changeMyPassword(
+      request.auth.userId,
+      dto,
+      request.auth.sessionId,
+    );
   }
 }

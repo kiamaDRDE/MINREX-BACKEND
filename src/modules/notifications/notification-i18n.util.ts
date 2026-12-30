@@ -43,6 +43,8 @@ const EXACT_TITLE_FR_TO_EN: Readonly<Record<string, string>> = {
 
   // Access / Security
   'Modification de vos accès': 'Your access permissions were updated',
+  'Mot de passe modifié': 'Password updated',
+  'Mot de passe réinitialisé': 'Password reset',
 
   // Mentorship & Talent
   'Nouvelle demande de mentorat': 'New mentorship request',
@@ -122,6 +124,12 @@ const EXACT_CONTENT_FR_TO_EN: Readonly<Record<string, string>> = {
   // Access / Security
   'Vos autorisations sur la plateforme MINREX ont été modifiées.':
     'Your permissions on the MINREX platform have been updated.',
+  'Vos autorisations sur la plateforme MINREX ont été rétablies.':
+    'Your permissions on the MINREX platform have been restored.',
+  'Le mot de passe de votre compte MINREX a été modifié avec succès.':
+    'Your MINREX account password has been updated successfully.',
+  'Le mot de passe de votre compte MINREX a été réinitialisé avec succès.':
+    'Your MINREX account password has been reset successfully.',
 
   // Mentorship & Talent
   'Une nouvelle demande de mentorat nécessite une attribution.':
@@ -264,6 +272,21 @@ const PARAMETERIZED_CONTENT_RULES: readonly TemplateRule[] = [
 export interface LocalizedFieldResult {
   text: string;
   matched: boolean;
+}
+
+export function localizeNotification(
+  notification: { title: string; content: string },
+  lang: string,
+): { title: string; content: string } {
+  if (lang !== 'en') {
+    return { title: notification.title, content: notification.content };
+  }
+  const titleResult = translateNotificationTitleToEn(notification.title);
+  const contentResult = translateNotificationContentToEn(notification.content);
+  return {
+    title: titleResult.text,
+    content: contentResult.text,
+  };
 }
 
 export function translateNotificationTitleToEn(raw: string): LocalizedFieldResult {

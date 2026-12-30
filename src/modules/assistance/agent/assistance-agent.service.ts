@@ -1501,25 +1501,32 @@ export class AssistanceAgentService {
     agentUserId: string,
     postId: string,
   ) {
-    const assignment =
-      await this.prisma.userPostAssignment.findFirst({
+    const now = new Date();
+    const [postAssignment, roleAssignment] = await Promise.all([
+      this.prisma.userPostAssignment.findFirst({
         where: {
-          userId:
-            agentUserId,
-
+          userId: agentUserId,
           postId,
-
-          status:
-            AssignmentStatus.ACTIVE,
+          status: AssignmentStatus.ACTIVE,
         },
-
-        select: {
-          id:
-            true,
+        select: { id: true },
+      }),
+      this.prisma.userRoleAssignment.findFirst({
+        where: {
+          userId: agentUserId,
+          postId,
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          role: {
+            isActive: true,
+            code: { in: ['CONSULAR_AGENT', 'POST_MANAGER'] },
+          },
         },
-      });
+        select: { id: true },
+      }),
+    ]);
 
-    if (!assignment) {
+    if (!postAssignment && !roleAssignment) {
       throw new BadRequestException(
         'The selected agent is not actively assigned to this diplomatic post.',
       );

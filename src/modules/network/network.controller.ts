@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 
@@ -21,6 +22,10 @@ import {
 import {
   AccessTokenGuard,
 } from '../identity/auth/guards/access-token.guard.js';
+
+import type {
+  AuthenticatedRequest,
+} from '../identity/auth/interfaces/authenticated-request.interface.js';
 
 import {
   PERMISSIONS,
@@ -371,8 +376,14 @@ export class NetworkController {
       'Aggregated diplomatic network, consular coverage, diaspora presence & alerts by continent, country, state, city and district',
   })
   @ApiOkResponse()
-  getGeoOverview(@Query('refresh') refresh?: string) {
-    return this.networkService.getGeoOverview(refresh === 'true');
+  getGeoOverview(
+    @Req() request: AuthenticatedRequest,
+    @Query('refresh') refresh?: string,
+  ) {
+    return this.networkService.getGeoOverview(
+      refresh === 'true',
+      request.auth.userId,
+    );
   }
 
   /*

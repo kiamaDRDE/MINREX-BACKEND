@@ -1299,6 +1299,15 @@ export class AssociationsService {
       throw new NotFoundException('Association introuvable.');
     }
 
+    if (
+      association.status === AssociationStatus.APPROVED ||
+      association.status === AssociationStatus.REJECTED
+    ) {
+      throw new ConflictException(
+        'Une association déjà approuvée ou rejetée ne peut pas être rejetée.',
+      );
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const res = await tx.association.update({
         where: { id: associationId },

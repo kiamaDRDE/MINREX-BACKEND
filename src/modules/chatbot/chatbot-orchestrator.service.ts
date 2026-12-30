@@ -495,15 +495,23 @@ export class ChatbotOrchestratorService {
       }
     }
 
-    // Intention 2 : Correspondance forte avec un protocole dynamique BD (y compris nouveaux protocoles créés par l'Admin !)
-    const topProtocolPassage = retrievedPassages.find(
-      (p) => p.protocolMeta && p.score >= 6,
-    );
-    if (
-      topProtocolPassage?.protocolMeta &&
-      !lower.includes('mes dossiers') &&
-      !lower.includes('statut de ma demande')
-    ) {
+    // Intention 2 : Correspondance forte avec un protocole dynamique BD (uniquement si le top passage est un protocole et hors questions personnelles)
+    const isPersonalOrDiplomaticQuery =
+      lower.includes('recensement') ||
+      lower.includes('immatriculation') ||
+      lower.includes('carte consulaire') ||
+      lower.includes('ambassade') ||
+      lower.includes('consulat') ||
+      lower.includes('mes dossiers') ||
+      lower.includes('statut de ma demande') ||
+      lower.includes('mon dossier');
+    const topProtocolPassage =
+      !isPersonalOrDiplomaticQuery &&
+      retrievedPassages[0]?.protocolMeta &&
+      retrievedPassages[0].score >= 6
+        ? retrievedPassages[0]
+        : null;
+    if (topProtocolPassage?.protocolMeta) {
       const meta = topProtocolPassage.protocolMeta;
       const reply =
         `### ${topProtocolPassage.document.title}\n\n` +

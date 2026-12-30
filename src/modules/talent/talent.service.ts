@@ -180,6 +180,16 @@ export class TalentService {
                   mode: insensitive,
                 },
               },
+              {
+                skills: {
+                  has: query.q,
+                },
+              },
+              {
+                expertiseDomains: {
+                  has: query.q,
+                },
+              },
             ],
           }
         : {}),
@@ -394,7 +404,7 @@ export class TalentService {
     dto: SubmitTalentApplicationDto,
   ) {
     const cleanJobTitle = dto.jobTitle.trim();
-    const cleanProfession = (dto.profession ?? dto.jobTitle).trim();
+    const explicitProfession = dto.profession?.trim() || null;
     const cleanSector = dto.sector?.trim() || null;
     const cleanEmployer = dto.employer?.trim() || null;
     const cleanQualifications = dto.qualifications?.trim() || null;
@@ -433,6 +443,7 @@ export class TalentService {
         },
         select: {
           id: true,
+          profession: true,
           talentStatus: true,
           talentSubmittedAt: true,
         },
@@ -468,6 +479,7 @@ export class TalentService {
           },
           select: {
             id: true,
+            profession: true,
             talentStatus: true,
             talentSubmittedAt: true,
           },
@@ -505,7 +517,7 @@ export class TalentService {
         where: { id: existing.id },
         data: {
           jobTitle: cleanJobTitle,
-          profession: cleanProfession,
+          profession: explicitProfession ?? existing.profession ?? cleanJobTitle,
           ...(cleanSector !== null ? { sector: cleanSector } : {}),
           ...(cleanEmployer !== null ? { employer: cleanEmployer } : {}),
           ...(dto.yearsExperience !== undefined

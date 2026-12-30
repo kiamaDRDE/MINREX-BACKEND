@@ -12,6 +12,7 @@ import { ConsularIdentityService } from './consular-identity.service.js';
 import { AccessTokenGuard } from './guards/access-token.guard.js';
 import { AuthCookieGuard } from './guards/auth-cookie.guard.js';
 import { AuthRateLimitGuard } from './guards/auth-rate-limit.guard.js';
+import { DevEndpointsGuard } from './guards/dev-endpoints.guard.js';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { AuthRateLimitGuard } from './guards/auth-rate-limit.guard.js';
     AccessTokenGuard,
     AuthRateLimitGuard,
     AuthCookieGuard,
+    DevEndpointsGuard,
   ],
 
   exports: [AuthService, ConsularIdentityService, JwtModule, AccessTokenGuard],

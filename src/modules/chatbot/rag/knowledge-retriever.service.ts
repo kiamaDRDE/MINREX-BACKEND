@@ -41,6 +41,22 @@ interface CachedProtocolDoc {
   protocolMeta: ProtocolDocumentMetadata;
 }
 
+const RAG_STOPWORDS = new Set([
+  // French stopwords (length >= 3)
+  'est', 'sont', 'ete', 'etre', 'avoir', 'les', 'des', 'une', 'aux', 'ces',
+  'cet', 'cette', 'mon', 'ton', 'son', 'nos', 'vos', 'leur', 'leurs', 'mes',
+  'tes', 'ses', 'pour', 'par', 'pas', 'plus', 'sur', 'sous', 'dans', 'avec',
+  'sans', 'que', 'qui', 'quoi', 'dont', 'ou', 'comment', 'quand', 'quel',
+  'quelle', 'quels', 'quelles', 'mais', 'donc', 'car', 'tout', 'tous', 'toute',
+  'toutes', 'fait', 'faire', 'peut', 'veux', 'dois', 'suis', 'nous', 'vous',
+  'ils', 'elles', 'elle', 'lui', 'bien', 'tres', 'aussi', 'entre', 'vers',
+  // English stopwords (length >= 3)
+  'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her',
+  'was', 'one', 'our', 'out', 'has', 'his', 'how', 'man', 'new', 'now', 'old',
+  'see', 'way', 'who', 'did', 'its', 'what', 'when', 'where', 'which', 'with',
+  'this', 'that', 'from', 'they', 'been', 'have', 'were', 'will', 'would',
+]);
+
 @Injectable()
 export class KnowledgeRetrieverService {
   private readonly logger = new Logger(KnowledgeRetrieverService.name);
@@ -52,9 +68,9 @@ export class KnowledgeRetrieverService {
 
   constructor(
     private readonly prisma: PrismaService,
-    protocolsService: AssistanceProtocolsService,
+    protocolsService?: AssistanceProtocolsService,
   ) {
-    protocolsService.onProtocolsChanged(() => this.invalidateProtocolsCache());
+    protocolsService?.onProtocolsChanged(() => this.invalidateProtocolsCache());
   }
 
   invalidateProtocolsCache(): void {
@@ -97,7 +113,9 @@ export class KnowledgeRetrieverService {
         const addTokens = (raw?: string | null) => {
           if (!raw) return;
           for (const token of this.normalizeText(raw).split(/[^a-z0-9]+/)) {
-            if (token.length >= 3) keywordSet.add(token);
+            if (token.length >= 3 && !RAG_STOPWORDS.has(token)) {
+              keywordSet.add(token);
+            }
           }
         };
 
@@ -180,7 +198,7 @@ export class KnowledgeRetrieverService {
     const normalizedQuery = this.normalizeText(query);
     const queryTokens = normalizedQuery
       .split(/[^a-z0-9]+/)
-      .filter((t) => t.length > 2);
+      .filter((t) => t.length >= 3 && !RAG_STOPWORDS.has(t));
 
     if (queryTokens.length === 0) {
       return [];
@@ -219,14 +237,20 @@ export class KnowledgeRetrieverService {
         score += 12;
       }
 
+      const titleTokens = new Set(
+        normalizedTitle.split(/[^a-z0-9]+/).filter((t) => t.length >= 3),
+      );
+      const contentTokens = new Set(
+        normalizedContent.split(/[^a-z0-9]+/).filter((t) => t.length >= 3),
+      );
       for (const token of queryTokens) {
-        if (normalizedKeywords.some((k) => k === token || k.includes(token))) {
+        if (normalizedKeywords.some((k) => k === token)) {
           score += isDynamicProtocol ? 6 : 5;
         }
-        if (normalizedTitle.includes(token)) {
+        if (titleTokens.has(token)) {
           score += 4;
         }
-        if (normalizedContent.includes(token)) {
+        if (contentTokens.has(token)) {
           score += 1;
         }
       }

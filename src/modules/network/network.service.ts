@@ -38,6 +38,12 @@ import {
 import {
   I18nService,
 } from '../../infrastructure/i18n/i18n.service.js';
+import {
+  PERMISSIONS,
+} from '../identity/authorization/constants/permissions.constants.js';
+import {
+  RoleScope,
+} from '../../generated/prisma/enums.js';
 
 import {
   CreateCountryDto,
@@ -1244,25 +1250,26 @@ export class NetworkService {
     const existingActiveCoverage =
       await this.prisma.postCoverage.findFirst({
         where: {
-          postId,
-
-          countryId:
-            dto.countryId,
-
-          endDate:
-            null,
+          countryId: dto.countryId,
+          endDate: null,
         },
-
         select: {
           id: true,
+          postId: true,
+          post: {
+            select: { name: true },
+          },
         },
       });
 
-    if (
-      existingActiveCoverage
-    ) {
+    if (existingActiveCoverage) {
+      if (existingActiveCoverage.postId === postId) {
+        throw new ConflictException(
+          'This diplomatic post already has an active coverage for this country.',
+        );
+      }
       throw new ConflictException(
-        'This diplomatic post already has an active coverage for this country.',
+        `This country is already actively covered by another diplomatic post (${existingActiveCoverage.post?.name ?? existingActiveCoverage.postId}).`,
       );
     }
 
@@ -1548,7 +1555,101 @@ export class NetworkService {
   |--------------------------------------------------------------------------
   */
 
-  async getGeoOverview(forceRefresh = false): Promise<GeoOverviewResponse> {
+  async getGeoOverview(
+    forceRefresh = false,
+    viewerUserId?: string,
+  ): Promise<GeoOverviewResponse> {
+    const basePayload = await this.getBaseGeoOverview(forceRefresh);
+
+    const access = await this.resolveGeoOverviewAccess(viewerUserId);
+    if (access.tier === 'global') {
+      return basePayload;
+    }
+
+    if (access.tier === 'post') {
+      return {
+        ...basePayload,
+        members: basePayload.members.filter(
+          (m) => m.assignedPostId !== null && access.postIds.has(m.assignedPostId),
+        ),
+        alerts: basePayload.alerts.filter((a) => access.postIds.has(a.assignedPostId)),
+      };
+    }
+
+    // Citizens / mentors / unprivileged roles only receive aggregated stats and posts
+    return {
+      ...basePayload,
+      members: [],
+      alerts: [],
+    };
+  }
+
+  private async resolveGeoOverviewAccess(
+    viewerUserId?: string,
+  ): Promise<
+    | { tier: 'global' }
+    | { tier: 'post'; postIds: Set<string> }
+    | { tier: 'summary' }
+  > {
+    if (!viewerUserId) {
+      return { tier: 'summary' };
+    }
+
+    const now = new Date();
+    const assignments = await this.prisma.userRoleAssignment.findMany({
+      where: {
+        userId: viewerUserId,
+        isActive: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        role: { isActive: true },
+      },
+      select: {
+        postId: true,
+        role: {
+          select: {
+            scope: true,
+            permissions: {
+              select: {
+                permission: {
+                  select: { code: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const piiPermissions = new Set<string>([
+      PERMISSIONS.IDENTITY.USERS_READ,
+      PERMISSIONS.CENSUS.RECORDS_READ,
+      PERMISSIONS.ASSISTANCE.CASES_READ,
+    ]);
+
+    const postIds = new Set<string>();
+    for (const a of assignments) {
+      const hasPiiPerm = a.role.permissions.some((rp) =>
+        piiPermissions.has(rp.permission.code),
+      );
+      if (!hasPiiPerm) continue;
+
+      if (a.role.scope === RoleScope.GLOBAL) {
+        return { tier: 'global' };
+      }
+
+      if (a.postId) {
+        postIds.add(a.postId);
+      }
+    }
+
+    if (postIds.size > 0) {
+      return { tier: 'post', postIds };
+    }
+
+    return { tier: 'summary' };
+  }
+
+  private async getBaseGeoOverview(forceRefresh = false): Promise<GeoOverviewResponse> {
     const now = Date.now();
     if (!forceRefresh && this.geoOverviewCache && this.geoOverviewCache.expiresAt > now) {
       return this.geoOverviewCache.payload;

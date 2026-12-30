@@ -287,4 +287,33 @@ export class AccessController {
       request.auth.userId,
     );
   }
+
+  /*
+  |--------------------------------------------------------------------------
+  | REACTIVATE ROLE ASSIGNMENT
+  |--------------------------------------------------------------------------
+  */
+
+  @Patch('assignments/:assignmentId/reactivate')
+  @RequirePermissions(PERMISSIONS.ACCESS.ROLES_ASSIGN)
+  @ApiOperation({
+    summary: 'Reactivate a previously deactivated user role assignment',
+  })
+  @ApiOkResponse({
+    description: 'Role assignment reactivated successfully.',
+  })
+  @ApiBadRequestResponse({
+    description: 'The requested assignment cannot be reactivated.',
+  })
+  @ApiConflictResponse({
+    description: 'An active assignment already exists for this role and scope.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Role assignment not found.',
+  })
+  reactivateAssignment(
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+  ) {
+    return this.accessService.reactivateAssignment(assignmentId);
+  }
 }

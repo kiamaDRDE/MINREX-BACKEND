@@ -278,6 +278,10 @@ export class DynamicTranslationService {
       if (detected && detected === targetLang) {
         continue;
       }
+      // Prevent parasitic FR->FR translation when source language is ambiguous (e.g. "TEST RECETTE", "modifie")
+      if (!explicitSource && targetLang === 'fr' && detected !== 'en') {
+        continue;
+      }
 
       const hash = this.hashSourceText(trimmed);
       const list = hashToIndices.get(hash);

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 
 import {
+  AssignmentStatus,
   DiplomaticPostStatus,
   RoleScope,
   ServiceStatus,
@@ -757,89 +758,82 @@ export class AccessService {
       );
     }
 
-    const assignment =
-      await this.prisma.userRoleAssignment.create({
+    const assignment = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.userRoleAssignment.create({
         data: {
           userId,
-
-          roleId:
-            role.id,
-
+          roleId: role.id,
           postId,
-
           serviceId,
-
           expiresAt,
-
-          isActive:
-            true,
+          isActive: true,
         },
-
         select: {
-          id:
-            true,
-
-          userId:
-            true,
-
-          postId:
-            true,
-
-          serviceId:
-            true,
-
-          isActive:
-            true,
-
-          assignedAt:
-            true,
-
-          expiresAt:
-            true,
-
+          id: true,
+          userId: true,
+          postId: true,
+          serviceId: true,
+          isActive: true,
+          assignedAt: true,
+          expiresAt: true,
           role: {
             select: {
-              id:
-                true,
-
-              code:
-                true,
-
-              name:
-                true,
-
-              scope:
-                true,
+              id: true,
+              code: true,
+              name: true,
+              scope: true,
             },
           },
-
           post: {
             select: {
-              id:
-                true,
-
-              code:
-                true,
-
-              name:
-                true,
+              id: true,
+              code: true,
+              name: true,
             },
           },
-
           service: {
             select: {
-              id:
-                true,
-
-              code:
-                true,
-
-              name:
-                true,
+              id: true,
+              code: true,
+              name: true,
             },
           },
         },
       });
+
+      // Keep userPostAssignment synchronized for POST-scoped roles so dossier assignment works immediately
+      if (role.scope === RoleScope.POST && postId) {
+        const existingPostAssignment = await tx.userPostAssignment.findFirst({
+          where: { userId, postId },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, status: true },
+        });
+
+        if (existingPostAssignment) {
+          if (existingPostAssignment.status !== AssignmentStatus.ACTIVE) {
+            await tx.userPostAssignment.update({
+              where: { id: existingPostAssignment.id },
+              data: {
+                status: AssignmentStatus.ACTIVE,
+                endedAt: null,
+                ...(serviceId ? { serviceId } : {}),
+              },
+            });
+          }
+        } else {
+          await tx.userPostAssignment.create({
+            data: {
+              userId,
+              postId,
+              serviceId: serviceId ?? null,
+              status: AssignmentStatus.ACTIVE,
+            },
+          });
+        }
+      }
+
+      return created;
+    });
 
     await this.notifications.emitToUser(
       userId,
@@ -880,6 +874,9 @@ export class AccessService {
           userId:
             true,
 
+          postId:
+            true,
+
           isActive:
             true,
 
@@ -889,6 +886,9 @@ export class AccessService {
                 true,
 
               name:
+                true,
+
+              scope:
                 true,
             },
           },
@@ -920,16 +920,40 @@ export class AccessService {
     if (
       assignment.isActive
     ) {
-      await this.prisma.userRoleAssignment.update({
-        where: {
-          id:
-            assignmentId,
-        },
+      await this.prisma.$transaction(async (tx) => {
+        await tx.userRoleAssignment.update({
+          where: {
+            id: assignmentId,
+          },
+          data: {
+            isActive: false,
+          },
+        });
 
-        data: {
-          isActive:
-            false,
-        },
+        if (assignment.postId && assignment.role.scope === RoleScope.POST) {
+          const remainingActive = await tx.userRoleAssignment.count({
+            where: {
+              userId: assignment.userId,
+              postId: assignment.postId,
+              isActive: true,
+              role: { scope: RoleScope.POST },
+            },
+          });
+
+          if (remainingActive === 0) {
+            await tx.userPostAssignment.updateMany({
+              where: {
+                userId: assignment.userId,
+                postId: assignment.postId,
+                status: AssignmentStatus.ACTIVE,
+              },
+              data: {
+                status: AssignmentStatus.INACTIVE,
+                endedAt: new Date(),
+              },
+            });
+          }
+        }
       });
 
       await this.notifications.emitToUser(
@@ -948,6 +972,131 @@ export class AccessService {
 
       isActive:
         false,
+    };
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | REACTIVATE ASSIGNMENT
+  |--------------------------------------------------------------------------
+  */
+
+  async reactivateAssignment(assignmentId: string) {
+    const assignment = await this.prisma.userRoleAssignment.findUnique({
+      where: { id: assignmentId },
+      select: {
+        id: true,
+        userId: true,
+        roleId: true,
+        postId: true,
+        serviceId: true,
+        isActive: true,
+        role: {
+          select: {
+            code: true,
+            name: true,
+            scope: true,
+            isActive: true,
+          },
+        },
+        post: {
+          select: {
+            id: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    if (!assignment) {
+      throw new NotFoundException('Role assignment not found.');
+    }
+
+    if (!assignment.role.isActive) {
+      throw new BadRequestException(
+        'Cannot reactivate an assignment for an inactive role.',
+      );
+    }
+
+    if (
+      assignment.postId &&
+      assignment.post &&
+      assignment.post.status !== DiplomaticPostStatus.ACTIVE
+    ) {
+      throw new BadRequestException(
+        'Cannot reactivate an assignment for an inactive diplomatic post.',
+      );
+    }
+
+    if (!assignment.isActive) {
+      const duplicate = await this.prisma.userRoleAssignment.findFirst({
+        where: {
+          id: { not: assignment.id },
+          userId: assignment.userId,
+          roleId: assignment.roleId,
+          postId: assignment.postId,
+          serviceId: assignment.serviceId,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      if (duplicate) {
+        throw new ConflictException(
+          'This user already has an active assignment for this role and scope.',
+        );
+      }
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.userRoleAssignment.update({
+          where: { id: assignment.id },
+          data: { isActive: true, expiresAt: null },
+        });
+
+        if (assignment.role.scope === RoleScope.POST && assignment.postId) {
+          const existingPostAssignment = await tx.userPostAssignment.findFirst({
+            where: {
+              userId: assignment.userId,
+              postId: assignment.postId,
+            },
+            orderBy: { createdAt: 'desc' },
+            select: { id: true, status: true },
+          });
+
+          if (existingPostAssignment) {
+            if (existingPostAssignment.status !== AssignmentStatus.ACTIVE) {
+              await tx.userPostAssignment.update({
+                where: { id: existingPostAssignment.id },
+                data: {
+                  status: AssignmentStatus.ACTIVE,
+                  endedAt: null,
+                },
+              });
+            }
+          } else {
+            await tx.userPostAssignment.create({
+              data: {
+                userId: assignment.userId,
+                postId: assignment.postId,
+                serviceId: assignment.serviceId ?? null,
+                status: AssignmentStatus.ACTIVE,
+              },
+            });
+          }
+        }
+      });
+
+      await this.notifications.emitToUser(assignment.userId, {
+        type: 'SYSTEM_SECURITY',
+        title: 'Modification de vos accès',
+        message: 'Vos autorisations sur la plateforme MINREX ont été rétablies.',
+        priority: 'HIGH',
+      });
+    }
+
+    return {
+      assignmentId,
+      isActive: true,
     };
   }
 }

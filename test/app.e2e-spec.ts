@@ -43,18 +43,15 @@ describe('HealthController (e2e)', () => {
     }
   });
 
-  it('GET /api/v1/health reports database and redis up', async () => {
+  it('GET /api/v1/health returns minimal ok status without exposing infra details', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/health')
       .expect(200);
 
-    expect(res.body.data).toMatchObject({
+    expect(res.body.data).toEqual({
       status: 'ok',
-      service: 'minrex-api',
-      services: {
-        database: 'up',
-        redis: 'up',
-      },
     });
+    expect(res.body.data.services).toBeUndefined();
+    expect(res.body.data.service).toBeUndefined();
   });
 });

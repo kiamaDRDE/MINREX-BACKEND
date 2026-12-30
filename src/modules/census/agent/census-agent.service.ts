@@ -939,22 +939,36 @@ export class CensusAgentService {
   ) {
     const record = await this.findScopedRecord(postId, recordId);
 
-    const assignment = await this.prisma.userPostAssignment.findFirst({
-      where: {
-        userId: dto.agentUserId,
-        postId,
-        status: AssignmentStatus.ACTIVE,
-      },
-      select: { id: true },
-    });
+    const now = new Date();
+    const [postAssignment, roleAssignment] = await Promise.all([
+      this.prisma.userPostAssignment.findFirst({
+        where: {
+          userId: dto.agentUserId,
+          postId,
+          status: AssignmentStatus.ACTIVE,
+        },
+        select: { id: true },
+      }),
+      this.prisma.userRoleAssignment.findFirst({
+        where: {
+          userId: dto.agentUserId,
+          postId,
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          role: {
+            isActive: true,
+            code: { in: ['CONSULAR_AGENT', 'POST_MANAGER'] },
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
 
-    if (!assignment) {
+    if (!postAssignment && !roleAssignment) {
       throw new BadRequestException(
         'The selected agent is not actively assigned to this diplomatic post.',
       );
     }
-
-    const now = new Date();
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const res = await tx.censusRecord.update({
